@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "ArtifactIntegrityStatus": {
+      "enum": [
+        "verified",
+        "failed"
+      ],
+      "title": "ArtifactIntegrityStatus",
+      "type": "string"
+    },
+    "ArtifactQuarantineStatus": {
+      "enum": [
+        "quarantined",
+        "released_for_static_analysis",
+        "rejected",
+        "missing"
+      ],
+      "title": "ArtifactQuarantineStatus",
+      "type": "string"
+    },
+    "Ecosystem": {
+      "enum": [
+        "npm",
+        "pypi"
+      ],
+      "title": "Ecosystem",
+      "type": "string"
+    },
+    "PackageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name"
+      ],
+      "title": "PackageRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Cloud-neutral, content-addressed reference to a quarantined artifact.\n\nThe retry-stable manifest UUID is recorded in ``analysis_id``. This reference is created\nonly after bytes have been verified, so its own ``artifact_id`` can safely be the immutable\nSHA-256 content identity.",
+  "properties": {
+    "analysis_id": {
+      "format": "uuid",
+      "title": "Analysis Id",
+      "type": "string"
+    },
+    "artifact_id": {
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "artifact_uri": {
+      "pattern": "^artifact://quarantine/sha256:[a-f0-9]{64}$",
+      "title": "Artifact Uri",
+      "type": "string"
+    },
+    "collected_at": {
+      "format": "date-time",
+      "title": "Collected At",
+      "type": "string"
+    },
+    "filename": {
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Filename",
+      "type": "string"
+    },
+    "integrity_status": {
+      "$ref": "#/$defs/ArtifactIntegrityStatus",
+      "default": "verified"
+    },
+    "media_type": {
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Media Type",
+      "type": "string"
+    },
+    "package": {
+      "$ref": "#/$defs/PackageRef"
+    },
+    "quarantine_status": {
+      "$ref": "#/$defs/ArtifactQuarantineStatus",
+      "default": "quarantined"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "size_bytes": {
+      "minimum": 0,
+      "title": "Size Bytes",
+      "type": "integer"
+    },
+    "source_metadata": {
+      "additionalProperties": true,
+      "title": "Source Metadata",
+      "type": "object"
+    }
+  },
+  "required": [
+    "artifact_id",
+    "analysis_id",
+    "package",
+    "filename",
+    "media_type",
+    "size_bytes",
+    "sha256",
+    "artifact_uri"
+  ],
+  "title": "ArtifactReference",
+  "type": "object"
+}

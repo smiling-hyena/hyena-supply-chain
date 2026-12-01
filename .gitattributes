@@ -1,0 +1,19 @@
+# Shell scripts run on Linux (VMs, containers, image builds). A CRLF checkout breaks them,
+# so they are always checked out with LF.
+*.sh text eol=lf
+
+# The same for scripts without an extension, which run by their shebang line.
+infra/runpod/hyena-iap-proxy text eol=lf
+modules/dast/runtime/PyPI/dast text eol=lf
+modules/dast/runtime/PyPI/dast-win text eol=lf
+modules/dast/runtime/PyPI/dast-win-relay text eol=lf
+
+# Docker and make read these as shell commands; a trailing CR ends up in the command.
+Dockerfile text eol=lf
+Makefile text eol=lf
+
+# Read as a bare version string; a trailing CR makes it a different version.
+.python-version text eol=lf
+
+# Plain-text licence file (every extensionless tracked file is pinned to LF).
+LICENSE text eol=lf

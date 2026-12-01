@@ -1,0 +1,8 @@
+{
+  "name": "dast-fixture-cap",
+  "version": "0.1.0",
+  "description": "Harmless DAST coverage fixture: exports past the old five-call cap.",
+  "main": "index.js",
+  "private": true,
+  "license": "UNLICENSED"
+}

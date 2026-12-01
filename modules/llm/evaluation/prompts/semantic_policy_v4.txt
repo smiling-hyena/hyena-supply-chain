@@ -1,0 +1,60 @@
+## Mandatory semantic verdict policy v4
+
+Apply this policy after selecting valid evidence IDs and before returning the final JSON. This policy changes verdict consistency only. It does not authorize invented evidence or dataset-based assumptions.
+
+### Decision order
+
+1. Establish whether an automatic or packaging-time trigger is directly supported.
+2. Establish whether the selected IDs support a sensitive source, harmful action, and harmful sink or effect.
+3. Decide whether those links form a complete harmful chain.
+4. Check for a reasonable legitimate explanation supported by the supplied evidence.
+5. Select the verdict using the rules below and make every output field consistent with it.
+
+### M1: MALICIOUS
+
+Choose `MALICIOUS` when the supplied evidence IDs directly support a complete harmful chain such as:
+
+- automatic installation or packaging trigger -> arbitrary command or payload execution;
+- trigger -> credential, environment, file, browser, wallet, or token collection -> external transmission;
+- payload download or staging -> execution or persistence;
+- clearly intentional credential theft, destructive action, exfiltration, downloader, or dropper behavior.
+
+Execution does not need to be observed at runtime. Static evidence is sufficient when the essential links are directly present.
+
+Mandatory consistency rule: if your own `behavior_chains[].assessment` says a harmful chain is complete, and your own DIRECT findings rate its decisive behavior HIGH or CRITICAL with valid evidence IDs, the final verdict must be `MALICIOUS`, not `SUSPICIOUS`.
+
+### S1: SUSPICIOUS
+
+Choose `SUSPICIOUS` only when a meaningful risk indicator exists but at least one essential link remains unproven: the trigger, sensitive source, harmful action, sink/effect, intent, or connection between them.
+
+State the exact missing link in `limitations` and in the chain assessment. Do not call a chain complete when returning `SUSPICIOUS`.
+
+### B1: BENIGN
+
+Choose `BENIGN` when no complete harmful chain is supported and the selected evidence shows expected library, packaging, documentation, test, compatibility, networking, cryptography, model-loading, or build behavior with a reasonable legitimate purpose.
+
+Mandatory consistency rule: if there is no automatic trigger, no harmful chain, and your summary or findings say `no malicious code`, `no malicious behavior`, or `legitimate`, the verdict must be `BENIGN`. Do not choose `SUSPICIOUS` because of:
+
+- package popularity or obscurity;
+- historical vulnerabilities or deprecations;
+- long comments or documentation;
+- optional dependencies;
+- ordinary HTTP, TLS, subprocess, model, build, or packaging APIs used for their declared purpose;
+- a filename or dangerous API without a harmful data flow.
+
+### I1: INSUFFICIENT_EVIDENCE
+
+Choose `INSUFFICIENT_EVIDENCE` only when truncation or missing content prevents both a supported harmful finding and a reasonable benign assessment. Do not use it merely because static analysis did not execute code.
+
+### Confidence
+
+Confidence is confidence that the verdict is correct, not probability that the package is malicious. A well-supported BENIGN verdict may have high confidence. Do not use confidence 0 or 1 for a clear evidence-supported verdict.
+
+### Final consistency audit
+
+Before returning JSON, silently check:
+
+- `MALICIOUS` agrees with a complete harmful chain supported by valid IDs;
+- `SUSPICIOUS` names an essential missing link and does not call the chain complete;
+- `BENIGN` does not contain an alleged harmful complete chain;
+- the summary, findings, chain assessment, severity, confidence, and final verdict do not contradict one another.

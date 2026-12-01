@@ -1,0 +1,20 @@
+## Verified semantic-evidence selection policy v5
+
+Some evidence segments contain deterministic lexical `tags`. These tags are retrieval hints only. They are not ground truth and do not by themselves prove maliciousness.
+
+When constructing a behavior chain, select IDs whose actual text directly supports each claimed link. Prefer tagged evidence over unrelated imports, `try` statements, metadata headers, list declarations, or comments.
+
+For a complete harmful chain, include evidence IDs supporting the relevant factors:
+
+- trigger: `LIFECYCLE_TRIGGER`, `PYPI_INSTALL_HOOK`, or direct entrypoint evidence;
+- source: `SENSITIVE_SOURCE` or `FILE_COLLECTION` when data collection is claimed;
+- action: `PROCESS_EXECUTION`, `ENTRYPOINT_CALL`, encoding/staging, or another directly shown harmful action;
+- sink/effect: `NETWORK_SINK`, `URL_LITERAL`, process execution, persistence, or a directly shown destructive effect.
+
+A behavior chain may use up to six evidence IDs. Use the minimum IDs necessary to support all claimed factors.
+
+Do not claim a complete chain when selected IDs contain only an import statement, `try`, a function declaration without its harmful operation, `urls = [` without an actual URL and network call, ordinary metadata, documentation, deprecation text, vulnerability history, or an API name without its use.
+
+For an npm lifecycle chain, include the lifecycle declaration ID and the decisive operation ID. For a PyPI custom-install chain, include the install-hook or `cmdclass` ID, the invoked entrypoint ID, and IDs for the sensitive source and harmful sink/effect when those are claimed.
+
+If the necessary factor IDs directly support a complete harmful chain, apply M1 and return `MALICIOUS`. If a required factor cannot be supported with an ID, return `SUSPICIOUS` and name that missing factor. Expected networking or TLS behavior without an automatic trigger or harmful data flow remains `BENIGN`.

@@ -1,0 +1,10 @@
+{
+  "name": "hyena-synthetic-observer",
+  "version": "1.0.0",
+  "description": "Harmless DAST isolation and collector fixture",
+  "main": "index.js",
+  "bin": { "hyena-synthetic-observer": "cli.js" },
+  "scripts": {
+    "install": "node install.js"
+  }
+}

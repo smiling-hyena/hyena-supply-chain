@@ -1,0 +1,60 @@
+collector:
+  mode: metadata-only
+  fetch_approved: false
+  artifact_store_uri: artifact-store://local-quarantine
+  max_artifact_bytes: 104857600
+  quarantine_quota_bytes: 10737418240
+
+local_artifact_store:
+  # For real collection, use a private disk path on the Collector/SAST Linux VM, not a Windows share.
+  root: /var/lib/hyena/quarantine/data/artifacts
+  encrypted_volume:
+    format: luks2
+    size_bytes: 8589934592
+    mount_point: /var/lib/hyena/quarantine
+    mount_options:
+      - nosuid
+      - nodev
+      - noexec
+    key_storage: external-windows-protected-path
+    key_injection_path: /run/hyena-quarantine.key
+    persist_key_in_vm: false
+    automatic_unlock: false
+
+analysis_vm:
+  purpose: collector-preparer-sast
+  synthetic_only: true
+  actual_data_allowed: false
+  host_mounts_allowed: false
+  docker_socket_allowed: false
+  outbound_policy: deny-by-default
+  management_ssh:
+    inbound: default-switch-cidr-to-tcp-22
+    outbound: tcp-response-to-default-switch-host-only
+  quarantine_owner: root
+  quarantine_mode: "0700"
+  # Do not change actual_data_allowed until the two conditions below are proven by a separate attestation.
+  requires_encrypted_private_disk: true
+  requires_separate_physical_disk_for_windows_migration: true
+  encryption_limit: same-host virtual volume; not a separate physical failure domain
+
+offline_migration:
+  enabled: false
+  required_environment: offline-dedicated-linux
+  source_mount_read_only: true
+  destination_private_disk: true
+  destination_encrypted: true
+  allowed_destination_filesystems:
+    - ext4
+    - xfs
+  network_disconnected: true
+  host_shares_absent: true
+  retain_source_until_verified: true
+
+dast:
+  execution_enabled: false
+  executor: local-isolated
+  required_isolation_runtime: gvisor
+  network: sinkhole
+  manual_approval_required: true
+  max_runs: 0

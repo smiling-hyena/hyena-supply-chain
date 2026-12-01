@@ -1,0 +1,1286 @@
+{
+  "$defs": {
+    "ArtifactIntegrityStatus": {
+      "enum": [
+        "verified",
+        "failed"
+      ],
+      "title": "ArtifactIntegrityStatus",
+      "type": "string"
+    },
+    "ArtifactManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "format": "uuid",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "artifact_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "collected_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collected At"
+        },
+        "distribution_type": {
+          "minLength": 1,
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "download_url": {
+          "title": "Download Url",
+          "type": "string"
+        },
+        "filename": {
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "metadata_risk_score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metadata Risk Score"
+        },
+        "package": {
+          "$ref": "#/$defs/PackageRef"
+        },
+        "priority_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Priority Reasons",
+          "type": "array"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "registry_hashes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Registry Hashes",
+          "type": "object"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-fA-F0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Bytes"
+        },
+        "source_event_id": {
+          "title": "Source Event Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ArtifactStatus",
+          "default": "pending"
+        }
+      },
+      "required": [
+        "source_event_id",
+        "package",
+        "filename",
+        "distribution_type",
+        "download_url"
+      ],
+      "title": "ArtifactManifest",
+      "type": "object"
+    },
+    "ArtifactQuarantineStatus": {
+      "enum": [
+        "quarantined",
+        "released_for_static_analysis",
+        "rejected",
+        "missing"
+      ],
+      "title": "ArtifactQuarantineStatus",
+      "type": "string"
+    },
+    "ArtifactReference": {
+      "additionalProperties": false,
+      "description": "Cloud-neutral, content-addressed reference to a quarantined artifact.\n\nThe retry-stable manifest UUID is recorded in ``analysis_id``. This reference is created\nonly after bytes have been verified, so its own ``artifact_id`` can safely be the immutable\nSHA-256 content identity.",
+      "properties": {
+        "analysis_id": {
+          "format": "uuid",
+          "title": "Analysis Id",
+          "type": "string"
+        },
+        "artifact_id": {
+          "pattern": "^sha256:[a-f0-9]{64}$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "artifact_uri": {
+          "pattern": "^artifact://quarantine/sha256:[a-f0-9]{64}$",
+          "title": "Artifact Uri",
+          "type": "string"
+        },
+        "collected_at": {
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        },
+        "filename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "integrity_status": {
+          "$ref": "#/$defs/ArtifactIntegrityStatus",
+          "default": "verified"
+        },
+        "media_type": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "package": {
+          "$ref": "#/$defs/PackageRef"
+        },
+        "quarantine_status": {
+          "$ref": "#/$defs/ArtifactQuarantineStatus",
+          "default": "quarantined"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "source_metadata": {
+          "additionalProperties": true,
+          "title": "Source Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "analysis_id",
+        "package",
+        "filename",
+        "media_type",
+        "size_bytes",
+        "sha256",
+        "artifact_uri"
+      ],
+      "title": "ArtifactReference",
+      "type": "object"
+    },
+    "ArtifactStatus": {
+      "enum": [
+        "pending",
+        "available",
+        "oversize",
+        "fetch_failed",
+        "removed"
+      ],
+      "title": "ArtifactStatus",
+      "type": "string"
+    },
+    "CallCoverage": {
+      "additionalProperties": false,
+      "description": "How much of the package's own API was actually executed, and where the\nrest went.\n\n`modules_loaded` against `modules_enumerated` says how much of the package\nran at import time; the call counters say how much ran when called.\n\nThe three failure counters are kept apart on purpose. `calls_exception`\n(overwhelmingly TypeError) means the call never got in -- the arguments\nwere the wrong shape. A completed call that produced no behavior means it\ndid get in and stopped on a condition inside the function. `calls_timeout`\nmeans it got in and never came back. Only the first is fixable with better\nsignature information, so a single \"did not fire\" number would hide the one\nthing worth acting on.",
+      "properties": {
+        "call_candidates": {
+          "default": 0,
+          "title": "Call Candidates",
+          "type": "integer"
+        },
+        "calls_completed": {
+          "default": 0,
+          "title": "Calls Completed",
+          "type": "integer"
+        },
+        "calls_exception": {
+          "default": 0,
+          "title": "Calls Exception",
+          "type": "integer"
+        },
+        "calls_rejected": {
+          "default": 0,
+          "title": "Calls Rejected",
+          "type": "integer"
+        },
+        "calls_timeout": {
+          "default": 0,
+          "title": "Calls Timeout",
+          "type": "integer"
+        },
+        "calls_type_error": {
+          "default": 0,
+          "title": "Calls Type Error",
+          "type": "integer"
+        },
+        "modules_enumerated": {
+          "default": 0,
+          "title": "Modules Enumerated",
+          "type": "integer"
+        },
+        "modules_loaded": {
+          "default": 0,
+          "title": "Modules Loaded",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "title": "CallCoverage",
+      "type": "object"
+    },
+    "DependencyRequest": {
+      "additionalProperties": false,
+      "description": "A dependency the analyzed package needed that could only be resolved\nfrom an offline mirror/cache (or not at all) -- see storage.py's\nsame-filesystem model; DAST never reaches the real registry mid-run.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "registry": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Registry"
+        },
+        "resolved": {
+          "default": false,
+          "title": "Resolved",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "DependencyRequest",
+      "type": "object"
+    },
+    "Ecosystem": {
+      "enum": [
+        "npm",
+        "pypi"
+      ],
+      "title": "Ecosystem",
+      "type": "string"
+    },
+    "EntryPointKind": {
+      "enum": [
+        "exports",
+        "main",
+        "module",
+        "browser",
+        "bin",
+        "index_file",
+        "fallback",
+        "console_script",
+        "import_candidate",
+        "none"
+      ],
+      "title": "EntryPointKind",
+      "type": "string"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "excerpt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Excerpt"
+        },
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "line_end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line End"
+        },
+        "line_start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Start"
+        },
+        "location": {
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "location"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "ExecutionReport": {
+      "additionalProperties": false,
+      "description": "Everything `StageOutcome.PARTIAL` alone can't express: exactly what\nwas attempted, what was actually loaded/executed, and what evidence\nsurvives even when the run didn't reach a clean end state. Additive to\n`SignalBundle` -- existing consumers that only look at `outcome`/`signals`\nare unaffected; this is where \"why PARTIAL\" and \"was it really fallback\"\nlive for anything that needs to know.",
+      "properties": {
+        "call_coverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CallCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dependency_requests": {
+          "items": {
+            "$ref": "#/$defs/DependencyRequest"
+          },
+          "title": "Dependency Requests",
+          "type": "array"
+        },
+        "distribution_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distribution Kind"
+        },
+        "entry_point_kind": {
+          "$ref": "#/$defs/EntryPointKind",
+          "default": "none"
+        },
+        "entry_point_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Point Path"
+        },
+        "entry_point_rationale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Point Rationale"
+        },
+        "evidence_preserved_on_timeout": {
+          "default": true,
+          "title": "Evidence Preserved On Timeout",
+          "type": "boolean"
+        },
+        "fallback_loaded": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fallback Loaded",
+          "type": "array"
+        },
+        "fallback_used": {
+          "default": false,
+          "title": "Fallback Used",
+          "type": "boolean"
+        },
+        "first_event_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Event At"
+        },
+        "import_or_require_succeeded": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Import Or Require Succeeded"
+        },
+        "install_succeeded": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Install Succeeded"
+        },
+        "last_event_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Event At"
+        },
+        "network_blocked": {
+          "default": false,
+          "title": "Network Blocked",
+          "type": "boolean"
+        },
+        "network_sinkholed": {
+          "default": false,
+          "title": "Network Sinkholed",
+          "type": "boolean"
+        },
+        "observability_ok": {
+          "default": true,
+          "title": "Observability Ok",
+          "type": "boolean"
+        },
+        "remote_payload_attempts": {
+          "items": {
+            "$ref": "#/$defs/RemotePayloadAttempt"
+          },
+          "title": "Remote Payload Attempts",
+          "type": "array"
+        },
+        "resource_limits_verified": {
+          "default": true,
+          "title": "Resource Limits Verified",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/StageAttempt"
+          },
+          "title": "Stages",
+          "type": "array"
+        }
+      },
+      "title": "ExecutionReport",
+      "type": "object"
+    },
+    "FailureReasonCode": {
+      "description": "Stable, machine-readable reasons a stage or an entire run fell short\nof SUCCEEDED. Deliberately flat (no sub-codes) so producers and the eval\ntooling in scripts/ can group on it without parsing free-text errors.",
+      "enum": [
+        "no_entry_point",
+        "declared_entry_missing",
+        "install_timeout",
+        "runtime_timeout",
+        "build_dependency_missing",
+        "package_metadata_invalid",
+        "import_name_unresolved",
+        "sandbox_start_failed",
+        "observability_failed",
+        "resource_limit_exceeded",
+        "dependency_unavailable",
+        "unsupported_package_layout",
+        "install_failed",
+        "probe_result_missing",
+        "package_code_failed",
+        "runner_failed",
+        "execution_disabled",
+        "not_eligible",
+        "safety_gate_failed",
+        "adapter_failed"
+      ],
+      "title": "FailureReasonCode",
+      "type": "string"
+    },
+    "FileEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Language"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "size_bytes",
+        "sha256"
+      ],
+      "title": "FileEntry",
+      "type": "object"
+    },
+    "PackageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name"
+      ],
+      "title": "PackageRef",
+      "type": "object"
+    },
+    "PreparedArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/ArtifactManifest"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "extracted_root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Extracted Root"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/FileEntry"
+          },
+          "title": "Files",
+          "type": "array"
+        },
+        "outcome": {
+          "$ref": "#/$defs/StageOutcome"
+        },
+        "preparation_id": {
+          "format": "uuid",
+          "title": "Preparation Id",
+          "type": "string"
+        },
+        "prepared_at": {
+          "format": "date-time",
+          "title": "Prepared At",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "skipped_links": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Skipped Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "artifact",
+        "outcome"
+      ],
+      "title": "PreparedArtifact",
+      "type": "object"
+    },
+    "ProducerInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "config_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config Hash"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "ProducerInfo",
+      "type": "object"
+    },
+    "RemotePayloadAttempt": {
+      "additionalProperties": false,
+      "description": "A request the analyzed package tried to make off-sandbox. Always\ncaught by the sinkhole (npm's netsim / PyPI's Sinkhole) rather than\nreaching the real destination -- `responded` reflects the sinkhole's own\ncanned reply, never a real remote server.",
+      "properties": {
+        "blocked": {
+          "default": false,
+          "title": "Blocked",
+          "type": "boolean"
+        },
+        "ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ip"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Method"
+        },
+        "occurred_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Occurred At"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Port"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocol"
+        },
+        "responded": {
+          "default": false,
+          "title": "Responded",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sinkholed": {
+          "default": false,
+          "title": "Sinkholed",
+          "type": "boolean"
+        },
+        "sni": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sni"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "title": "RemotePayloadAttempt",
+      "type": "object"
+    },
+    "SignalBundle": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "format": "uuid",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "execution": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExecutionReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "outcome": {
+          "$ref": "#/$defs/StageOutcome"
+        },
+        "producer": {
+          "$ref": "#/$defs/ProducerInfo"
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FailureReasonCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reason_details": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Reason Details",
+          "type": "array"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "signals": {
+          "items": {
+            "$ref": "#/$defs/SignalEnvelope"
+          },
+          "title": "Signals",
+          "type": "array"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "producer",
+        "outcome"
+      ],
+      "title": "SignalBundle",
+      "type": "object"
+    },
+    "SignalEnvelope": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "format": "uuid",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "payload_schema": {
+          "minLength": 1,
+          "title": "Payload Schema",
+          "type": "string"
+        },
+        "producer": {
+          "$ref": "#/$defs/ProducerInfo"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/SignalSeverity"
+        },
+        "signal_id": {
+          "format": "uuid",
+          "title": "Signal Id",
+          "type": "string"
+        },
+        "signal_type": {
+          "minLength": 1,
+          "title": "Signal Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "run_id",
+        "producer",
+        "signal_type",
+        "severity",
+        "confidence",
+        "payload_schema",
+        "payload"
+      ],
+      "title": "SignalEnvelope",
+      "type": "object"
+    },
+    "SignalSeverity": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "SignalSeverity",
+      "type": "string"
+    },
+    "StageAttempt": {
+      "additionalProperties": false,
+      "description": "One attempted execution step (install, a specific entry-point probe,\nan observability collector, signal extraction, ...). `PARTIAL`-outcome\nbundles are only interpretable via the list of these -- which stages ran,\nhow far each got, and why.",
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended At"
+        },
+        "event_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Event Count",
+          "type": "integer"
+        },
+        "evidence_preserved": {
+          "default": true,
+          "title": "Evidence Preserved",
+          "type": "boolean"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FailureReasonCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "signal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signal"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "status": {
+          "$ref": "#/$defs/StepStatus"
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "title": "StageAttempt",
+      "type": "object"
+    },
+    "StageOutcome": {
+      "enum": [
+        "succeeded",
+        "partial",
+        "failed",
+        "unsupported",
+        "skipped",
+        "rejected",
+        "blocked"
+      ],
+      "title": "StageOutcome",
+      "type": "string"
+    },
+    "StepStatus": {
+      "enum": [
+        "succeeded",
+        "failed",
+        "timeout",
+        "skipped"
+      ],
+      "title": "StepStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "prepared_artifact": {
+      "$ref": "#/$defs/PreparedArtifact"
+    },
+    "sast_signals": {
+      "$ref": "#/$defs/SignalBundle"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "prepared_artifact",
+    "sast_signals"
+  ],
+  "title": "DastInput",
+  "type": "object"
+}

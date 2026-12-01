@@ -1,0 +1,29 @@
+# Development only. Run this on a dedicated, disposable VM, never on a workstation
+# that holds credentials: it executes untrusted packages. The port is bound to
+# localhost; do not expose it to other hosts.
+services:
+  dast-runner:
+    build:
+      context: .
+      dockerfile: runner/Dockerfile
+    privileged: true
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - .:/opt/dast
+      - dast-docker:/var/lib/docker
+      # npm's run.sh always writes to <its-own-dir>/logs (relative to itself, not configurable) --
+      # shadow-mounting a root-level host folder over that one subpath moves where the results
+      # physically land without touching npm's analysis logic at all.
+      - ../../../data/dast/npm:/opt/dast/npm/logs
+      - ../../../data/dast:/opt/hyena-data
+    environment:
+      NPM_ROOT: /opt/dast/npm
+      DATA_DIR: /opt/hyena-data/pypi/analyses
+      SAMPLES_DIR: /opt/hyena-data/pypi/samples
+      HYENA_DAST_WORK_ROOT: /opt/hyena-data/work
+      SANDBOX_RUNTIME: runsc
+    restart: unless-stopped
+
+volumes:
+  dast-docker:

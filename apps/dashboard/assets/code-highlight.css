@@ -1,0 +1,50 @@
+/* Foreground colors adapt highlight.js's official GitHub light/dark palettes. */
+.code-block .token.comment,
+.code-block .token.prolog,
+.code-block .token.doctype,
+.code-block .token.cdata { color: #6a737d; }
+.code-block .token.keyword,
+.code-block .token.atrule { color: #cf3846; }
+.code-block .token.string,
+.code-block .token.char,
+.code-block .token.attr-value,
+.code-block .token.inserted { color: #032f62; }
+.code-block .token.function,
+.code-block .token.class-name { color: #6f42c1; }
+.code-block .token.number,
+.code-block .token.boolean,
+.code-block .token.constant,
+.code-block .token.operator,
+.code-block .token.property,
+.code-block .token.variable,
+.code-block .token.selector { color: #005cc5; }
+.code-block .token.builtin { color: #bc5107; }
+.code-block .token.name,
+.code-block .token.selector-tag,
+.code-block .token.selector-pseudo { color: #218238; }
+.code-block .token.regex { color: #032f62; }
+
+html[data-theme="dark"] .code-block .token.comment,
+html[data-theme="dark"] .code-block .token.prolog,
+html[data-theme="dark"] .code-block .token.doctype,
+html[data-theme="dark"] .code-block .token.cdata { color: #8b949e; }
+html[data-theme="dark"] .code-block .token.keyword,
+html[data-theme="dark"] .code-block .token.atrule { color: #ff7b72; }
+html[data-theme="dark"] .code-block .token.string,
+html[data-theme="dark"] .code-block .token.char,
+html[data-theme="dark"] .code-block .token.attr-value,
+html[data-theme="dark"] .code-block .token.inserted { color: #a5d6ff; }
+html[data-theme="dark"] .code-block .token.function,
+html[data-theme="dark"] .code-block .token.class-name { color: #d2a8ff; }
+html[data-theme="dark"] .code-block .token.number,
+html[data-theme="dark"] .code-block .token.boolean,
+html[data-theme="dark"] .code-block .token.constant,
+html[data-theme="dark"] .code-block .token.operator,
+html[data-theme="dark"] .code-block .token.property,
+html[data-theme="dark"] .code-block .token.variable,
+html[data-theme="dark"] .code-block .token.selector { color: #79c0ff; }
+html[data-theme="dark"] .code-block .token.builtin { color: #ffa657; }
+html[data-theme="dark"] .code-block .token.name,
+html[data-theme="dark"] .code-block .token.selector-tag,
+html[data-theme="dark"] .code-block .token.selector-pseudo { color: #7ee787; }
+html[data-theme="dark"] .code-block .token.regex { color: #a5d6ff; }

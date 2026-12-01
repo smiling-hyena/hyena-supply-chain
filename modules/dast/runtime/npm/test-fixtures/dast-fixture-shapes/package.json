@@ -1,0 +1,8 @@
+{
+  "name": "dast-fixture-shapes",
+  "version": "0.1.0",
+  "description": "Harmless DAST coverage fixture: call shapes the pre-traversal probe could not reach.",
+  "main": "index.js",
+  "private": true,
+  "license": "UNLICENSED"
+}

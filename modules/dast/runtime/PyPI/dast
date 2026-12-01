@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT.parent))  # repository root, for the shared dast_common package
+
+from backend.app.config import settings
+from backend.app.package import analyze_package
+from backend.app.storage import load_report
+
+
+def doctor():
+    checks = [
+        ("Docker", shutil.which("docker")),
+        ("runsc", shutil.which("runsc")),
+        ("Python", sys.executable),
+        ("pip", shutil.which("pip")),
+        ("cgroup v2", Path("/sys/fs/cgroup/cgroup.controllers").exists()),
+        ("tcpdump", shutil.which("tcpdump")),
+        ("bpftool", shutil.which("bpftool")),
+        ("openssl (network=sinkhole)", shutil.which("openssl")),
+    ]
+    for name, value in checks:
+        print(f"[{'OK' if value else 'WARN'}] {name}")
+    if shutil.which("docker"):
+        result = subprocess.run(["docker", "info"], capture_output=True, text=True)
+        print(f"[{'OK' if result.returncode == 0 else 'WARN'}] Docker daemon")
+    print("Environment check complete. gVisor is required for sandbox execution.")
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="dast")
+    subcommands = parser.add_subparsers(dest="command", required=True)
+    subcommands.add_parser("doctor")
+
+    analyze = subcommands.add_parser("analyze")
+    analyze.add_argument("package", nargs="?")
+    analyze.add_argument("--file", type=Path)
+    analyze.add_argument("--artifact", choices=["auto", "wheel", "sdist"], default="auto")
+    analyze.add_argument(
+        "--network",
+        choices=["disabled", "restricted", "full", "sinkhole"],
+        default="sinkhole",
+    )
+    # Matches hyena_dast/cli.py's default, and for the same reason: sized to
+    # cover the per-stage timeout sum on the failure path (build + one
+    # build_retry + install + install_fallback + import/import_sweep/call_sweep/
+    # probe), so the overall deadline no longer pre-empts later stages when an
+    # early one runs long. This is the entry point README documents, so it was
+    # the one place a stale 240 still had real effect -- the module sweep and
+    # the call sweep size their own budgets from what is left of it, and at 240
+    # both were liable to be cut short and recorded as skipped_budget.
+    analyze.add_argument("--timeout", type=int, default=540)
+
+    report = subcommands.add_parser("report")
+    report.add_argument("analysis_id")
+    args = parser.parse_args()
+
+    if args.command == "doctor":
+        doctor()
+    elif args.command == "analyze":
+        if bool(args.package) == bool(args.file):
+            parser.error("analyze requires exactly one of package or --file")
+        name, _, version = args.package.partition("==") if args.package else (None, "", None)
+        result = analyze_package(
+            name,
+            version or None,
+            args.artifact,
+            args.network,
+            args.timeout,
+            local_artifact=args.file,
+        )
+        print(json.dumps(result.model_dump(), indent=2))
+    elif args.command == "report":
+        print(json.dumps(load_report(settings.data_dir, args.analysis_id), indent=2))
+
+
+if __name__ == "__main__":
+    main()

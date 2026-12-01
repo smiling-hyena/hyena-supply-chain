@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "data_root": "data/llm",
+  "analysis_mode": "STATIC_ONLY",
+  "allowed_extensions": [
+    ".json",
+    ".js",
+    ".cjs",
+    ".mjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".py",
+    ".toml",
+    ".cfg",
+    ".ini",
+    ".txt",
+    ".md"
+  ],
+  "priority_filenames": [
+    "package.json",
+    "pyproject.toml",
+    "setup.cfg",
+    "setup.py",
+    "requirements.txt"
+  ],
+  "limits": {
+    "max_file_bytes": 262144,
+    "max_package_files": 200,
+    "max_prompt_characters": 12000,
+    "max_archive_entries": 2000,
+    "max_archive_uncompressed_bytes": 209715200,
+    "max_archive_compression_ratio": 100.0,
+    "max_archive_path_characters": 240
+  },
+  "server": {
+    "base_url": "http://127.0.0.1:8080",
+    "context_size": 4096,
+    "temperature": 0.0,
+    "seed": 42,
+    "max_output_tokens": 1000,
+    "parallel_requests": 1,
+    "prompt_cache_ram_mib": 2048,
+    "prompt_cache_policy": "fixed trusted prefix only; no persistent package-evidence cache",
+    "logprobs": true,
+    "top_logprobs": 8,
+    "request_timeout_seconds": 180
+  }
+}

@@ -1,0 +1,433 @@
+{
+  "$defs": {
+    "ArtifactIntegrityStatus": {
+      "enum": [
+        "verified",
+        "failed"
+      ],
+      "title": "ArtifactIntegrityStatus",
+      "type": "string"
+    },
+    "ArtifactManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "format": "uuid",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "artifact_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "collected_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collected At"
+        },
+        "distribution_type": {
+          "minLength": 1,
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "download_url": {
+          "title": "Download Url",
+          "type": "string"
+        },
+        "filename": {
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "metadata_risk_score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metadata Risk Score"
+        },
+        "package": {
+          "$ref": "#/$defs/PackageRef"
+        },
+        "priority_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Priority Reasons",
+          "type": "array"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "registry_hashes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Registry Hashes",
+          "type": "object"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-fA-F0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Bytes"
+        },
+        "source_event_id": {
+          "title": "Source Event Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ArtifactStatus",
+          "default": "pending"
+        }
+      },
+      "required": [
+        "source_event_id",
+        "package",
+        "filename",
+        "distribution_type",
+        "download_url"
+      ],
+      "title": "ArtifactManifest",
+      "type": "object"
+    },
+    "ArtifactQuarantineStatus": {
+      "enum": [
+        "quarantined",
+        "released_for_static_analysis",
+        "rejected",
+        "missing"
+      ],
+      "title": "ArtifactQuarantineStatus",
+      "type": "string"
+    },
+    "ArtifactReference": {
+      "additionalProperties": false,
+      "description": "Cloud-neutral, content-addressed reference to a quarantined artifact.\n\nThe retry-stable manifest UUID is recorded in ``analysis_id``. This reference is created\nonly after bytes have been verified, so its own ``artifact_id`` can safely be the immutable\nSHA-256 content identity.",
+      "properties": {
+        "analysis_id": {
+          "format": "uuid",
+          "title": "Analysis Id",
+          "type": "string"
+        },
+        "artifact_id": {
+          "pattern": "^sha256:[a-f0-9]{64}$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "artifact_uri": {
+          "pattern": "^artifact://quarantine/sha256:[a-f0-9]{64}$",
+          "title": "Artifact Uri",
+          "type": "string"
+        },
+        "collected_at": {
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        },
+        "filename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "integrity_status": {
+          "$ref": "#/$defs/ArtifactIntegrityStatus",
+          "default": "verified"
+        },
+        "media_type": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "package": {
+          "$ref": "#/$defs/PackageRef"
+        },
+        "quarantine_status": {
+          "$ref": "#/$defs/ArtifactQuarantineStatus",
+          "default": "quarantined"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "source_metadata": {
+          "additionalProperties": true,
+          "title": "Source Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "analysis_id",
+        "package",
+        "filename",
+        "media_type",
+        "size_bytes",
+        "sha256",
+        "artifact_uri"
+      ],
+      "title": "ArtifactReference",
+      "type": "object"
+    },
+    "ArtifactStatus": {
+      "enum": [
+        "pending",
+        "available",
+        "oversize",
+        "fetch_failed",
+        "removed"
+      ],
+      "title": "ArtifactStatus",
+      "type": "string"
+    },
+    "Ecosystem": {
+      "enum": [
+        "npm",
+        "pypi"
+      ],
+      "title": "Ecosystem",
+      "type": "string"
+    },
+    "FileEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Language"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "size_bytes",
+        "sha256"
+      ],
+      "title": "FileEntry",
+      "type": "object"
+    },
+    "PackageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name"
+      ],
+      "title": "PackageRef",
+      "type": "object"
+    },
+    "StageOutcome": {
+      "enum": [
+        "succeeded",
+        "partial",
+        "failed",
+        "unsupported",
+        "skipped",
+        "rejected",
+        "blocked"
+      ],
+      "title": "StageOutcome",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifact": {
+      "$ref": "#/$defs/ArtifactManifest"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "extracted_root": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Extracted Root"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/FileEntry"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "outcome": {
+      "$ref": "#/$defs/StageOutcome"
+    },
+    "preparation_id": {
+      "format": "uuid",
+      "title": "Preparation Id",
+      "type": "string"
+    },
+    "prepared_at": {
+      "format": "date-time",
+      "title": "Prepared At",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "skipped_links": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Skipped Links",
+      "type": "array"
+    }
+  },
+  "required": [
+    "artifact",
+    "outcome"
+  ],
+  "title": "PreparedArtifact",
+  "type": "object"
+}

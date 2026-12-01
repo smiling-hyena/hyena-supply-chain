@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# ssh ProxyCommand for the analysis VM, written into ~/.ssh/config by hyena-pod.
+#
+# The VM has no external address; IAP TCP forwarding is the only way in. And the
+# instance group recreates it at least once a day under a new name with a new host
+# key. So on every new connection this:
+#
+#   1. asks the group which instance is running now;
+#   2. reads that instance's SSH host keys from its guest attributes -- published by
+#      the guest environment when the template sets enable-guest-attributes=TRUE --
+#      and writes them as the only keys the alias may present;
+#   3. opens the IAP tunnel on stdin/stdout.
+#
+# Host-key checking stays strict (StrictHostKeyChecking yes). A key is never learned
+# from the connection itself: an instance that published none is refused, not trusted.
+#
+# HYENA_DAST_ROUTE=internal skips the tunnel and connects to the instance's internal
+# address. That is the route from an analysis plane in the same VPC: no IAP hop, no
+# public path, and the round trips of a DAST run cost what the network inside one region
+# costs. Finding the instance and pinning its host key are the same either way -- only
+# the last step changes.
+# ssh multiplexes over one master connection (ControlMaster), so this runs once per
+# master rather than once per ssh or scp call.
+set -euo pipefail
+
+: "${HYENA_GCP_PROJECT:?hyena-iap-proxy needs HYENA_GCP_PROJECT}"
+: "${HYENA_GCP_ZONE:?hyena-iap-proxy needs HYENA_GCP_ZONE}"
+GROUP="${HYENA_GCP_INSTANCE_GROUP:-hyena-dast}"
+ALIAS=hyena-dast
+KNOWN_HOSTS="${HOME}/.ssh/known_hosts_hyena_dast"
+
+gc() { gcloud --project "$HYENA_GCP_PROJECT" --verbosity=error "$@"; }
+
+instance="$(gc compute instance-groups managed list-instances "$GROUP" --zone "$HYENA_GCP_ZONE" \
+  --filter='instanceStatus=RUNNING' --format='value(instance.basename())' | head -n 1)"
+if [ -z "$instance" ]; then
+  echo "hyena-iap-proxy: no running instance in group $GROUP" >&2
+  exit 1
+fi
+
+keys="$(gc compute instances get-guest-attributes "$instance" --zone "$HYENA_GCP_ZONE" \
+  --query-path=hostkeys/ --format='value(key,value)' || true)"
+known="$(printf '%s\n' "$keys" | awk -v alias="$ALIAS" 'NF == 2 { print alias, $1, $2 }')"
+if [ -z "$known" ]; then
+  echo "hyena-iap-proxy: $instance published no SSH host keys in its guest attributes;" \
+    "refusing to connect to a key nobody vouched for" >&2
+  exit 1
+fi
+# Replaced, not appended: the previous instance's keys must stop being accepted.
+tmp="$(mktemp "${KNOWN_HOSTS}.XXXXXX")"
+printf '%s\n' "$known" >"$tmp"
+chmod 600 "$tmp"
+mv -f "$tmp" "$KNOWN_HOSTS"
+
+case "${HYENA_DAST_ROUTE:-iap}" in
+  internal)
+    address="$(gc compute instances describe "$instance" --zone "$HYENA_GCP_ZONE" \
+      --format='value(networkInterfaces[0].networkIP)')"
+    if [ -z "$address" ]; then
+      echo "hyena-iap-proxy: $instance has no internal address" >&2
+      exit 1
+    fi
+    exec nc -q 0 "$address" 22
+    ;;
+  iap)
+    exec gcloud --project "$HYENA_GCP_PROJECT" --verbosity=error compute start-iap-tunnel \
+      "$instance" 22 --listen-on-stdin --zone "$HYENA_GCP_ZONE"
+    ;;
+  *)
+    echo "hyena-iap-proxy: HYENA_DAST_ROUTE must be iap or internal" >&2
+    exit 1
+    ;;
+esac

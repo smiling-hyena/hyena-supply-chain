@@ -1,0 +1,12 @@
+.git
+.venv
+data
+artifacts
+results
+__pycache__
+.pytest_cache
+.ruff_cache
+apps/dashboard/tests
+apps/dashboard/assets/fonts/woff2-dynamic-subset
+.env
+.env.*

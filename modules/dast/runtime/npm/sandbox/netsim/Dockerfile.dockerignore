@@ -1,0 +1,11 @@
+**
+!dast_common/
+!dast_common/__init__.py
+!dast_common/certificates.py
+!dast_common/request_evidence.py
+!npm/
+!npm/sandbox/
+!npm/sandbox/netsim/
+!npm/sandbox/netsim/netsim.py
+!npm/sandbox/netsim-ca.pem
+!npm/sandbox/netsim-ca-key.pem

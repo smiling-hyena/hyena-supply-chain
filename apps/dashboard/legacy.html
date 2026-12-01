@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Smiling Hyena · Security Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --gold: #d4af37;
+    --gold-dim: #8a7226;
+    --bg: #0b0b0d;
+    --panel: #16161a;
+    --panel-2: #1c1c21;
+    --border: #2a2a2f;
+    --text: #e8e6df;
+    --muted: #8f8b7f;
+    --red: #e5695f;
+    --orange: #e08a3c;
+    --green: #6fcf7f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  .app { display: flex; min-height: 100vh; }
+
+  /* ---- sidebar ---- */
+  .sidebar {
+    width: 220px; flex: none;
+    background: #101012;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 20px 0;
+    position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto;
+  }
+  .brand { text-align: center; padding: 0 16px 18px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .brand .shield {
+    width: 168px; height: 168px; margin: 0 auto;
+    object-fit: contain;
+    display: block;
+  }
+  .nav { flex: 1; padding: 10px 10px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 6px; margin-bottom: 2px;
+    font-size: 13px; color: var(--muted); cursor: pointer;
+  }
+  .nav-item .ic { width: 16px; text-align: center; }
+  .nav-item:hover { background: var(--panel-2); color: var(--text); }
+  .nav-item.active { background: #232320; color: var(--gold); border-left: 2px solid var(--gold); }
+  .nav-footer { padding: 10px; border-top: 1px solid var(--border); }
+  .nav-static { padding: 10px 12px; font-size: 12px; color: #55524a; cursor: default; }
+  .btn-gold {
+    display: block; width: 100%; text-align: center;
+    background: var(--gold); color: #14140f; border: none;
+    padding: 10px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.03em; cursor: pointer; margin-bottom: 8px;
+  }
+  .btn-gold:hover { background: #e6c34e; }
+
+  /* ---- main / header ---- */
+  .main { flex: 1; min-width: 0; }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 24px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--bg); z-index: 5;
+  }
+  header input {
+    flex: 1; max-width: 420px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); padding: 8px 12px; font-size: 13px;
+  }
+  .health { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .health .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .health.down .dot { background: var(--red); }
+  header .spacer { flex: 1; }
+  header .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: var(--panel); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); }
+
+  main.content { padding: 24px; max-width: 1200px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ---- cards / stats ---- */
+  .row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+  .card h3 { margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+
+  .score-card { flex: none; width: 220px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .score-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; align-self: flex-start; }
+  .gauge { position: relative; width: 130px; height: 130px; margin: 4px 0 8px; }
+  .gauge svg { transform: rotate(-90deg); }
+  .gauge .n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .gauge .n .v { font-size: 26px; font-weight: 700; color: var(--gold); }
+  .gauge .n .u { font-size: 10px; color: var(--muted); }
+  .score-note { font-size: 11px; color: var(--muted); }
+
+  .sev-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .sev-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; min-width: 110px; }
+  .sev-card .l { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .sev-card .v { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .sev-card.critical .v { color: var(--red); }
+  .sev-card.high .v { color: var(--orange); }
+  .sev-card.medium .v { color: var(--gold); }
+  .sev-card.low .v { color: var(--muted); }
+
+  .chart-card { flex: 1 1 520px; }
+  .bars { display: flex; align-items: flex-end; gap: 14px; height: 160px; padding-top: 10px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar-col .bar { width: 60%; background: var(--gold-dim); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .bar-col.peak .bar { background: var(--gold); }
+  .bar-col .lbl { font-size: 10px; color: var(--muted); margin-top: 6px; }
+
+  .feed-card { flex: none; width: 320px; max-height: 460px; overflow-y: auto; }
+  .feed-item { padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 12px; }
+  .feed-item:last-child { border-bottom: none; }
+  .feed-item .status { font-weight: 700; font-size: 10px; letter-spacing: 0.04em; }
+  .feed-item .status.PASS { color: var(--green); }
+  .feed-item .status.BLOCKED { color: var(--red); }
+  .feed-item .status.FLAGGED { color: var(--gold); }
+  .feed-item .status.PENDING { color: var(--muted); }
+  .feed-item .pkg { color: var(--text); }
+  .feed-item .t { color: #55524a; float: right; font-size: 10px; }
+
+  /* ---- tables ---- */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.clickable:hover { background: var(--panel-2); cursor: pointer; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 11px; border: 1px solid var(--border); }
+  .badge.benign, .badge.succeeded, .badge.pass { color: var(--green); border-color: #2f5b36; }
+  .badge.malicious, .badge.failed, .badge.blocked, .badge.critical { color: var(--red); border-color: #6b332e; }
+  .badge.high { color: var(--orange); border-color: #7a5323; }
+  .badge.suspicious, .badge.medium, .badge.pending, .badge.in_progress { color: var(--gold); border-color: var(--gold-dim); }
+  /* partial: the run produced real observations but did not finish every step.
+     It is common enough that it needs its own colour rather than falling through
+     to the muted default. */
+  .badge.partial { color: var(--orange); border-color: #7a5323; }
+  /* sev-dot: same severity colours as .badge, without the repeated text label --
+     used in signal lists where "critical"/"high" written out 20+ times in a row
+     is noisier than the colour alone. Hover still shows the word (title attr). */
+  .sev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: middle; flex: none; }
+  .sev-dot.critical { background: var(--red); }
+  .sev-dot.high { background: var(--orange); }
+  .sev-dot.medium { background: var(--gold); }
+  .sev-dot.low, .sev-dot.info { background: var(--muted); }
+
+  .badge.insufficient_evidence, .badge.inconclusive, .badge.skipped, .badge.unsupported, .badge.not_required, .badge.low, .badge.info {
+    color: var(--muted); border-color: var(--border);
+  }
+
+  .filters { display: flex; gap: 10px; margin-bottom: 14px; }
+  .filters select {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 6px; font-size: 12px;
+  }
+
+  /* ---- split panes (SAST/DAST) ---- */
+  .split { display: flex; gap: 16px; align-items: flex-start; }
+  .split .list-pane { width: 340px; flex: none; max-height: 620px; overflow-y: auto; }
+  .split .detail-pane { flex: 1; min-height: 300px; }
+  .issue-row { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .issue-row:hover, .issue-row.selected { background: var(--panel-2); }
+  .issue-row .t { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .issue-row .sub { font-size: 11px; color: var(--muted); }
+  .code-block { background: #0e0e10; border: 1px solid var(--border); border-radius: 6px; padding: 14px; font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; white-space: pre-wrap; color: #d7d3c6; }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13px; margin: 4px 0; }
+  .kv .k { color: var(--muted); }
+
+  .back-link { color: var(--gold); cursor: pointer; font-size: 13px; margin-bottom: 16px; display: inline-block; }
+  .detail-header { padding: 4px 0 16px; }
+  .detail-header h2 { margin: 0 0 4px; font-size: 18px; }
+  .detail-header .meta { color: var(--muted); font-size: 12px; }
+  .stage { border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; margin-bottom: 14px; background: var(--panel); }
+  .stage h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold); }
+  .signal-row { padding: 8px 0; border-top: 1px dashed var(--border); font-size: 12px; }
+  .signal-row:first-child { border-top: none; }
+  .rationale { font-size: 13px; line-height: 1.6; margin-top: 8px; white-space: pre-wrap; }
+
+  /* ---- toggleable log/signal detail (native <details>, no JS needed for open/close) ---- */
+  .log-toggle { border-top: 1px dashed var(--border); padding: 8px 0; font-size: 12px; }
+  .log-toggle:first-child { border-top: none; }
+  .log-toggle summary { cursor: pointer; list-style: none; }
+  .log-toggle summary::-webkit-details-marker { display: none; }
+  .log-toggle summary::before { content: "▸ "; color: var(--muted); }
+  .log-toggle[open] summary::before { content: "▾ "; }
+  .log-toggle .log-body { margin-top: 8px; padding-left: 14px; }
+  .summary-block { padding: 10px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="shield" src="/logo.png" alt="Smiling Hyena" />
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" data-page="dashboard"><span class="ic">▦</span> Dashboard</div>
+      <div class="nav-item" data-page="inventory"><span class="ic">▤</span> Inventory</div>
+      <div class="nav-item" data-page="sast"><span class="ic">◈</span> SAST</div>
+      <div class="nav-item" data-page="dast"><span class="ic">⌁</span> DAST</div>
+      <div class="nav-item" data-page="llm"><span class="ic">⚖</span> LLM verdict</div>
+    </nav>
+    <div class="nav-footer">
+      <button class="btn-gold" onclick="refresh()">↻ Refresh</button>
+      <div class="nav-static">⚙ Settings</div>
+      <div class="nav-static">? Support</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header>
+      <input id="search" placeholder="Search packages..." oninput="applySearch()" />
+      <div class="spacer"></div>
+      <div class="health" id="health"><span class="dot"></span><span id="health-text">System Health: Optimal</span></div>
+      <div class="icon-btn">🔔</div>
+      <div class="icon-btn">👤</div>
+    </header>
+
+    <main class="content">
+      <!-- DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <div class="row">
+          <div class="card score-card">
+            <div class="label">Platform Security Score</div>
+            <div class="gauge">
+              <svg width="130" height="130" viewBox="0 0 130 130">
+                <circle cx="65" cy="65" r="54" fill="none" stroke="#232320" stroke-width="12"/>
+                <circle id="gauge-arc" cx="65" cy="65" r="54" fill="none" stroke="var(--gold)" stroke-width="12"
+                        stroke-linecap="round" stroke-dasharray="339" stroke-dashoffset="339"/>
+              </svg>
+              <div class="n"><span class="v" id="gauge-value">-</span><span class="u">/ 100</span></div>
+            </div>
+            <div class="score-note" id="score-note">No report</div>
+          </div>
+          <div class="sev-grid">
+            <div class="sev-card critical"><div class="l">Critical</div><div class="v" id="sev-critical">0</div></div>
+            <div class="sev-card high"><div class="l">High</div><div class="v" id="sev-high">0</div></div>
+            <div class="sev-card medium"><div class="l">Medium</div><div class="v" id="sev-medium">0</div></div>
+            <div class="sev-card low"><div class="l">Low</div><div class="v" id="sev-low">0</div></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="card chart-card">
+            <h3>Weekly Scan Trends</h3>
+            <div class="bars" id="weekly-bars"></div>
+          </div>
+          <div class="card feed-card">
+            <h3>Live Package Log</h3>
+            <div id="feed-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INVENTORY -->
+      <section class="page" id="page-inventory">
+        <div class="filters">
+          <select id="filter-status" onchange="renderInventory()">
+            <option value="">All statuses</option>
+            <option value="benign">benign</option>
+            <option value="suspicious">suspicious</option>
+            <option value="malicious">malicious</option>
+            <option value="insufficient_evidence">insufficient_evidence</option>
+            <option value="inconclusive">inconclusive</option>
+          </select>
+          <select id="filter-risk" onchange="renderInventory()">
+            <option value="">All risk levels</option>
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+            <option value="critical">critical</option>
+          </select>
+        </div>
+        <div class="card"><div id="inventory-body"></div></div>
+      </section>
+
+      <!-- SAST -->
+      <section class="page" id="page-sast">
+        <div class="split">
+          <div class="card list-pane" style="padding:0"><div id="sast-list"></div></div>
+          <div class="card detail-pane" id="sast-detail">
+            <div class="empty">Select a signal on the left</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DAST -->
+      <section class="page" id="page-dast">
+        <div class="row">
+          <div class="card score-card">
+            <div class="label">DAST execution rate</div>
+            <div class="gauge">
+              <svg width="130" height="130" viewBox="0 0 130 130">
+                <circle cx="65" cy="65" r="54" fill="none" stroke="#232320" stroke-width="12"/>
+                <circle id="dast-gauge-arc" cx="65" cy="65" r="54" fill="none" stroke="var(--gold)" stroke-width="12"
+                        stroke-linecap="round" stroke-dasharray="339" stroke-dashoffset="339"/>
+              </svg>
+              <div class="n"><span class="v" id="dast-gauge-value">-</span><span class="u">/ 100</span></div>
+            </div>
+            <div class="score-note" id="dast-gauge-note">Observed / total</div>
+          </div>
+          <div class="card" style="flex:1">
+            <h3>Run outcome distribution</h3>
+            <div id="dast-outcome-body"></div>
+          </div>
+        </div>
+        <div class="split">
+          <div class="card list-pane" style="padding:0"><div id="dast-list"></div></div>
+          <div class="card detail-pane" id="dast-detail">
+            <div class="empty">Select a package on the left</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LLM -->
+      <section class="page" id="page-llm">
+        <div class="row" id="llm-stats"></div>
+        <div class="split">
+          <div class="card list-pane" style="padding:0"><div id="llm-list"></div></div>
+          <div class="card detail-pane" id="llm-detail">
+            <div class="empty">Select a package on the left</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DETAIL -->
+      <section class="page" id="page-detail">
+        <span class="back-link" onclick="showPage('inventory')">← Back to Inventory</span>
+        <div id="detail-body"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+// One row per report, from /api/reports/summary. The full report -- every SAST and
+// DAST finding, every rationale -- is fetched only for the one a person opened,
+// because the full listing is 156 MB at a thousand reports and only grows.
+let reports = [];
+let selectedSastSignal = null;
+const reportCache = new Map();
+
+function badge(text) {
+  const cls = (text || "").toLowerCase();
+  return `<span class="badge ${cls}">${text ?? "-"}</span>`;
+}
+function sevDot(severity) {
+  const cls = (severity || "").toLowerCase();
+  return `<span class="sev-dot ${cls}" title="${severity ?? "-"}"></span>`;
+}
+function fmtTime(iso) {
+  if (!iso) return "-";
+  return new Date(iso).toLocaleString("ko-KR", { hour12: false });
+}
+function riskBucket(score) {
+  if (score >= 0.9) return "critical";
+  if (score >= 0.67) return "high";
+  if (score >= 0.34) return "medium";
+  return "low";
+}
+function feedStatus(label) {
+  if (label === "benign") return "PASS";
+  if (label === "malicious") return "BLOCKED";
+  if (label === "suspicious") return "FLAGGED";
+  return "PENDING";
+}
+async function fetchJson(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${path} -> ${res.status}`);
+  return res.json();
+}
+async function loadReport(reportId) {
+  if (reportCache.has(reportId)) return reportCache.get(reportId);
+  const report = await fetchJson(`/api/reports/${reportId}`);
+  reportCache.set(reportId, report);
+  return report;
+}
+function loadingPane(elementId) {
+  document.getElementById(elementId).innerHTML = '<div class="empty">Loading…</div>';
+}
+function paneError(elementId, err) {
+  document.getElementById(elementId).innerHTML =
+    `<div class="empty">Could not load the report (${err.message})</div>`;
+}
+
+// ---- shared signal/log rendering (used by SAST tab, DAST tab, and the per-report page) ----
+// Closed by default: the summary line is the whole point (item + risk level).
+// Everything else (evidence, payload) is detail you only pay for by opening it.
+function renderSignalToggle(s) {
+  const ev = (s.evidence || [])[0];
+  const head = `${sevDot(s.severity)}${(s.severity || "-").toLowerCase()} &nbsp;·&nbsp; ${s.signal_type}`;
+  const body = ev
+    ? `<div class="kv"><div class="k">Location</div><div>${ev.location}${ev.line_start ? `:${ev.line_start}` : ""}</div></div>
+       <div class="code-block" style="margin-top:6px">${(ev.excerpt || "(no content)").replace(/</g, "&lt;")}</div>`
+    : '<div style="color:#8f8b7f">No evidence</div>';
+  return `<details class="log-toggle"><summary>${head}</summary><div class="log-body">${body}</div></details>`;
+}
+// The whole findings list is ONE toggle, closed by default -- 20+ always-open rows
+// pushed the next stage (DAST etc.) off screen. Individual findings inside stay
+// separately toggleable for evidence once this outer one is opened.
+function severityBreakdown(findings) {
+  const order = ["critical", "high", "medium", "low", "info"];
+  const counts = {};
+  for (const s of findings) {
+    const sev = (s.severity || "").toLowerCase();
+    counts[sev] = (counts[sev] || 0) + 1;
+  }
+  return order
+    .filter((sev) => counts[sev])
+    .map((sev) => `${sevDot(sev)}${sev} ${counts[sev]}`)
+    .join(" &nbsp; ");
+}
+function renderSignalList(signals, summaryType) {
+  const findings = (signals || []).filter((s) => s.signal_type !== summaryType);
+  if (findings.length === 0) return '<div class="empty" style="padding:8px 0;font-size:12px">No individual signals</div>';
+  return `<details class="log-toggle">
+    <summary>${findings.length} individual signal(s) &nbsp; · &nbsp; ${severityBreakdown(findings)} &nbsp; (expand to view)</summary>
+    <div class="log-body">${findings.map(renderSignalToggle).join("")}</div>
+  </details>`;
+}
+function findSummarySignal(signals, summaryType) {
+  return (signals || []).find((s) => s.signal_type === summaryType);
+}
+// openByDefault: the Inventory detail page (one report, read in depth) shows it
+// expanded; the SAST/DAST tab panes (flipping through many packages) keep it
+// closed so it doesn't stay pinned open across selections.
+function renderSastSummaryBlock(summary, openByDefault) {
+  if (!summary) {
+    return '<div class="empty" style="padding:8px 0;font-size:12px">No sast-summary (PyPI not supported yet)</div>';
+  }
+  const hint = summary.payload.verdict_hint
+    ? badge(summary.payload.verdict_hint)
+    : '<span style="color:#8f8b7f">No promotion reason</span>';
+  return `<details class="log-toggle"${openByDefault ? " open" : ""}>
+    <summary>Verdict summary · score=${summary.payload.sast_score} · ${hint}</summary>
+    <div class="log-body">
+      <div class="kv"><div class="k">tier_counts</div><div>${JSON.stringify(summary.payload.tier_counts ?? {})}</div></div>
+      <div class="kv"><div class="k">attack_phases</div><div>${(summary.payload.attack_phases ?? []).join(", ") || "-"}</div></div>
+    </div>
+  </details>`;
+}
+function renderDastSummaryBlock(summary, error, openByDefault) {
+  if (!summary) {
+    return `<div class="empty" style="padding:8px 0;font-size:12px">No dast-summary${error ? ` — ${error}` : ""}</div>`;
+  }
+  return `<details class="log-toggle"${openByDefault ? " open" : ""}>
+    <summary>Verdict summary · execution=${summary.payload.execution_status ?? "-"} · observation=${summary.payload.observation_status ?? "-"}</summary>
+    <div class="log-body"><div style="color:#8f8b7f">No additional fields: DAST makes no verdict and only summarizes completeness</div></div>
+  </details>`;
+}
+
+// ---- navigation ----
+function showPage(name) {
+  document.querySelectorAll(".page").forEach((el) => el.classList.remove("active"));
+  document.getElementById(`page-${name}`).classList.add("active");
+  document.querySelectorAll(".nav-item").forEach((el) => el.classList.toggle("active", el.dataset.page === name));
+}
+document.querySelectorAll(".nav-item[data-page]").forEach((el) => {
+  el.addEventListener("click", () => showPage(el.dataset.page));
+});
+
+function applySearch() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  document.querySelectorAll("#inventory-body tbody tr, #feed-body .feed-item").forEach((row) => {
+    row.style.display = !q || row.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+}
+
+// ---- dashboard page ----
+function renderGauge(arcId, valueId, score0to100) {
+  const circumference = 339;
+  const offset = circumference * (1 - Math.max(0, Math.min(100, score0to100)) / 100);
+  document.getElementById(arcId).setAttribute("stroke-dashoffset", offset);
+  document.getElementById(valueId).textContent = Math.round(score0to100);
+}
+
+function renderDashboard() {
+  if (reports.length === 0) {
+    renderGauge("gauge-arc", "gauge-value", 0);
+    document.getElementById("score-note").textContent = "No report";
+  } else {
+    const avgRisk = reports.reduce((s, r) => s + (r.risk_score || 0), 0) / reports.length;
+    const score = Math.round((1 - avgRisk) * 100);
+    renderGauge("gauge-arc", "gauge-value", score);
+    document.getElementById("score-note").textContent = `Average risk ${avgRisk.toFixed(2)} (${reports.length} reports)`;
+  }
+
+  // The per-severity counts are bucketed server-side now. Counting them here meant
+  // downloading every finding in every report to draw four numbers.
+  const sevCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+  for (const r of reports) {
+    const counts = r.sast_severity_counts || {};
+    for (const key of Object.keys(sevCounts)) sevCounts[key] += counts[key] || 0;
+  }
+  document.getElementById("sev-critical").textContent = sevCounts.critical;
+  document.getElementById("sev-high").textContent = sevCounts.high;
+  document.getElementById("sev-medium").textContent = sevCounts.medium;
+  document.getElementById("sev-low").textContent = sevCounts.low;
+
+  const days = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    days.push(d);
+  }
+  const counts = days.map(
+    (d) => reports.filter((r) => new Date(r.created_at).toDateString() === d.toDateString()).length
+  );
+  const max = Math.max(1, ...counts);
+  document.getElementById("weekly-bars").innerHTML = days
+    .map((d, i) => {
+      const h = Math.max(2, Math.round((counts[i] / max) * 140));
+      const peak = counts[i] === max && counts[i] > 0 ? "peak" : "";
+      return `<div class="bar-col ${peak}"><div class="bar" style="height:${h}px" title="${counts[i]}"></div>
+        <div class="lbl">${d.toLocaleDateString("ko-KR", { weekday: "short" })}</div></div>`;
+    })
+    .join("");
+
+  document.getElementById("feed-body").innerHTML =
+    reports.length === 0
+      ? '<div class="empty">No feed</div>'
+      : reports
+          .slice(0, 30)
+          .map((r) => {
+            const status = feedStatus(r.final_label);
+            return `<div class="feed-item">
+              <span class="status ${status}">${status}</span>
+              <span class="t">${fmtTime(r.created_at)}</span><br/>
+              <span class="pkg">${r.ecosystem}://${r.name}@${r.version}</span>
+            </div>`;
+          })
+          .join("");
+}
+
+// ---- inventory page ----
+function renderInventory() {
+  const statusFilter = document.getElementById("filter-status").value;
+  const riskFilter = document.getElementById("filter-risk").value;
+  let list = reports;
+  if (statusFilter) list = list.filter((r) => r.final_label === statusFilter);
+  if (riskFilter) list = list.filter((r) => riskBucket(r.risk_score) === riskFilter);
+
+  if (list.length === 0) {
+    document.getElementById("inventory-body").innerHTML =
+      '<div class="empty">No packages match the filters.</div>';
+    return;
+  }
+  const rows = list
+    .map(
+      (r) => `<tr class="clickable" onclick="showDetail('${r.report_id}')">
+        <td>${r.name}</td>
+        <td>${r.version}</td>
+        <td>${r.ecosystem}</td>
+        <td>${fmtTime(r.created_at)}</td>
+        <td>${badge(r.sast_outcome)}</td>
+        <td>${badge(r.dast_outcome)}</td>
+        <td>${badge(riskBucket(r.risk_score))}</td>
+      </tr>`
+    )
+    .join("");
+  document.getElementById("inventory-body").innerHTML = `<table>
+    <thead><tr><th>Package</th><th>Version</th><th>Source</th><th>Ingestion Time</th><th>SAST</th><th>DAST</th><th>Risk Level</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ---- SAST page (grouped by package; sast-summary shown separately from findings) ----
+let sastSelectedIndex = 0;
+function renderSast() {
+  if (reports.length === 0) {
+    document.getElementById("sast-list").innerHTML = '<div class="empty">No reports.</div>';
+    document.getElementById("sast-detail").innerHTML = '<div class="empty">No package</div>';
+    return;
+  }
+  document.getElementById("sast-list").innerHTML = reports
+    .map(
+      (r, i) => `<div class="issue-row" onclick="selectSastPackage(${i})">
+        <div class="t">${r.name}@${r.version}</div>
+        <div class="sub">${badge(r.sast_outcome)} ${r.sast_verdict_hint ? badge(r.sast_verdict_hint) : ""} ${r.sast_finding_count} individual signal(s)</div>
+      </div>`
+    )
+    .join("");
+  selectSastPackage(sastSelectedIndex < reports.length ? sastSelectedIndex : 0);
+}
+async function selectSastPackage(i) {
+  sastSelectedIndex = i;
+  const row = reports[i];
+  document.querySelectorAll("#sast-list .issue-row").forEach((el, idx) => el.classList.toggle("selected", idx === i));
+  loadingPane("sast-detail");
+  let report;
+  try {
+    report = await loadReport(row.report_id);
+  } catch (err) {
+    paneError("sast-detail", err);
+    return;
+  }
+  // Another row may have been clicked while this one was in flight.
+  if (sastSelectedIndex !== i) return;
+  const all = report.sast_signals.signals || [];
+  const summary = findSummarySignal(all, "sast-summary");
+
+  document.getElementById("sast-detail").innerHTML = `
+    <div class="kv"><div class="k">package</div><div>${row.name}@${row.version} ${badge(row.sast_outcome)}</div></div>
+    ${renderSastSummaryBlock(summary)}
+    ${renderSignalList(all, "sast-summary")}
+  `;
+}
+
+// ---- DAST page ----
+let dastSelectedIndex = 0;
+function renderDast() {
+  const total = reports.length;
+  // A partial run is one whose observations are valid but whose execution did not
+  // finish -- a lifecycle that never returned, a probe with no entry point to load.
+  // Its evidence is real and the adjudicator uses it, so a gauge counting only
+  // "succeeded" reported 28% for a cycle where 82% of runs actually produced
+  // observations. Count both, and keep them separate in the note so the difference
+  // stays visible rather than being averaged away.
+  const succeeded = reports.filter((r) => r.dast_outcome === "succeeded").length;
+  const partial = reports.filter((r) => r.dast_outcome === "partial").length;
+  const observed = succeeded + partial;
+  const rate = total ? Math.round((observed / total) * 100) : 0;
+  renderGauge("dast-gauge-arc", "dast-gauge-value", rate);
+  document.getElementById("dast-gauge-note").textContent =
+    `${observed} / ${total} observed (succeeded ${succeeded} + partial ${partial})`;
+
+  const outcomeCounts = {};
+  for (const r of reports) {
+    outcomeCounts[r.dast_outcome] = (outcomeCounts[r.dast_outcome] || 0) + 1;
+  }
+  const entries = Object.entries(outcomeCounts);
+  document.getElementById("dast-outcome-body").innerHTML =
+    entries.length === 0
+      ? '<div class="empty">No report</div>'
+      : entries
+          .map(
+            ([outcome, count]) =>
+              `<div class="signal-row">${badge(outcome)} <strong>${count}</strong>
+               ${outcome !== "succeeded" ? `<div style="color:#8f8b7f;margin-top:4px">${
+                 reports.find((r) => r.dast_outcome === outcome)?.dast_error ?? ""
+               }</div>` : ""}</div>`
+          )
+          .join("");
+
+  if (reports.length === 0) {
+    document.getElementById("dast-list").innerHTML = '<div class="empty">No reports.</div>';
+    document.getElementById("dast-detail").innerHTML = '<div class="empty">No package</div>';
+    return;
+  }
+  document.getElementById("dast-list").innerHTML = reports
+    .map(
+      (r, i) => `<div class="issue-row" onclick="selectDastPackage(${i})">
+        <div class="t">${r.name}@${r.version}</div>
+        <div class="sub">${badge(r.dast_outcome)} ${r.dast_finding_count} individual signal(s)</div>
+      </div>`
+    )
+    .join("");
+  selectDastPackage(dastSelectedIndex < reports.length ? dastSelectedIndex : 0);
+}
+async function selectDastPackage(i) {
+  dastSelectedIndex = i;
+  const row = reports[i];
+  document.querySelectorAll("#dast-list .issue-row").forEach((el, idx) => el.classList.toggle("selected", idx === i));
+  loadingPane("dast-detail");
+  let report;
+  try {
+    report = await loadReport(row.report_id);
+  } catch (err) {
+    paneError("dast-detail", err);
+    return;
+  }
+  if (dastSelectedIndex !== i) return;
+  const all = report.dast_signals.signals || [];
+  const summary = findSummarySignal(all, "dast-summary");
+
+  document.getElementById("dast-detail").innerHTML = `
+    <div class="kv"><div class="k">package</div><div>${row.name}@${row.version} ${badge(row.dast_outcome)}</div></div>
+    ${row.dast_error ? `<div class="kv"><div class="k">reason</div><div>${row.dast_error}</div></div>` : ""}
+    ${renderDastSummaryBlock(summary, row.dast_error)}
+    ${renderSignalList(all, "dast-summary")}
+  `;
+}
+
+// ---- detail page (reused from inventory click) ----
+async function showDetail(reportId) {
+  showPage("detail");
+  document.getElementById("detail-body").innerHTML = '<div class="empty">Loading…</div>';
+  let report;
+  try {
+    report = await loadReport(reportId);
+  } catch (err) {
+    paneError("detail-body", err);
+    return;
+  }
+  const raw = report.raw_llm_verdict, final = report.final_verdict;
+  const sastSummary = findSummarySignal(report.sast_signals.signals, "sast-summary");
+  const dastSummary = findSummarySignal(report.dast_signals.signals, "dast-summary");
+  const citedFinal = citeList(report, final.evidence_signal_ids);
+  const citedRaw = citeList(report, raw.evidence_signal_ids);
+
+  document.getElementById("detail-body").innerHTML = `
+    <div class="detail-header">
+      <h2>${report.artifact.package.name}@${report.artifact.package.version} <span style="color:#8f8b7f;font-size:13px">(${report.artifact.package.ecosystem})</span></h2>
+      <div class="meta">${report.artifact.filename} · ${fmtTime(report.created_at)} · total ${report.total_processing_seconds?.toFixed?.(2)}s</div>
+    </div>
+    <div class="stage">
+      <h3>① SAST</h3>
+      <div class="kv"><div class="k">outcome</div><div>${badge(report.sast_signals.outcome)}</div></div>
+      ${renderSastSummaryBlock(sastSummary, true)}
+      ${renderSignalList(report.sast_signals.signals, "sast-summary")}
+    </div>
+    <div class="stage">
+      <h3>② DAST</h3>
+      <div class="kv"><div class="k">outcome</div><div>${badge(report.dast_signals.outcome)}</div></div>
+      ${report.dast_signals.error ? `<div class="kv"><div class="k">reason</div><div>${report.dast_signals.error}</div></div>` : ""}
+      ${renderDastSummaryBlock(dastSummary, report.dast_signals.error, true)}
+      ${renderSignalList(report.dast_signals.signals, "dast-summary")}
+    </div>
+    <div class="stage"><h3>③ LLM — raw verdict → final verdict</h3>
+      <div class="kv"><div class="k">raw</div><div>${badge(raw.label)} risk=${raw.risk_score} conf=${raw.confidence} (${raw.model_name})</div></div>
+      <div class="kv"><div class="k">Cited evidence</div><div>${citedRaw.length ? citedRaw.join(", ") : '<span style="color:#8f8b7f">None</span>'}</div></div>
+      <div class="kv"><div class="k">final</div><div>${badge(final.label)} risk=${final.risk_score} conf=${final.confidence}</div></div>
+      <div class="kv"><div class="k">Cited evidence</div><div>${citedFinal.length ? citedFinal.join(", ") : '<span style="color:#8f8b7f">None</span>'}</div></div>
+      <div class="rationale">${final.rationale}</div>
+      ${(report.adjudication_records || [])
+        .map((rec) => `<div class="signal-row">Rule <strong>${rec.rule_id}</strong>: ${badge(rec.before_label)} → ${badge(rec.after_label)}<br/><span style="color:#8f8b7f">${rec.reason}</span></div>`)
+        .join("")}
+    </div>
+    <div class="stage"><h3>④ Reporter</h3>
+      <div class="kv"><div class="k">human_review_status</div><div>${badge(report.human_review_status)}</div></div>
+      ${report.limitations.length ? `<div class="kv"><div class="k">limitations</div><div>${report.limitations.join(", ")}</div></div>` : ""}
+      <div class="kv"><div class="k">stage timings</div><div>${Object.entries(report.stage_timings_seconds).map(([k, v]) => `${k}=${v.toFixed(3)}s`).join(", ")}</div></div>
+    </div>
+  `;
+}
+
+// ---- LLM page (final verdict per package; evidence cross-referenced back to SAST/DAST signals) ----
+let llmSelectedIndex = 0;
+function findSignalById(report, signalId) {
+  const all = [...(report.sast_signals.signals || []), ...(report.dast_signals.signals || [])];
+  return all.find((s) => s.signal_id === signalId);
+}
+function citeList(report, ids) {
+  return (ids || []).map((id) => {
+    const s = findSignalById(report, id);
+    return s ? `${s.signal_type}(${s.severity})` : id.slice(0, 8) + "…";
+  });
+}
+function renderLlm() {
+  if (reports.length === 0) {
+    document.getElementById("llm-stats").innerHTML = "";
+    document.getElementById("llm-list").innerHTML = '<div class="empty">No reports.</div>';
+    document.getElementById("llm-detail").innerHTML = '<div class="empty">No package</div>';
+    return;
+  }
+  const counts = {};
+  for (const r of reports) counts[r.final_label] = (counts[r.final_label] || 0) + 1;
+  document.getElementById("llm-stats").innerHTML = Object.entries(counts)
+    .map(([label, n]) => `<div class="stat"><div class="n">${n}</div><div class="l">${label}</div></div>`)
+    .join("");
+
+  document.getElementById("llm-list").innerHTML = reports
+    .map(
+      (r, i) => `<div class="issue-row" onclick="selectLlmPackage(${i})">
+        <div class="t">${badge(r.final_label)} ${r.name}@${r.version}</div>
+        <div class="sub">Risk ${r.risk_score.toFixed(2)} · Confidence ${r.confidence.toFixed(2)}</div>
+      </div>`
+    )
+    .join("");
+  selectLlmPackage(llmSelectedIndex < reports.length ? llmSelectedIndex : 0);
+}
+async function selectLlmPackage(i) {
+  llmSelectedIndex = i;
+  const row = reports[i];
+  document.querySelectorAll("#llm-list .issue-row").forEach((el, idx) => el.classList.toggle("selected", idx === i));
+  loadingPane("llm-detail");
+  let r;
+  try {
+    r = await loadReport(row.report_id);
+  } catch (err) {
+    paneError("llm-detail", err);
+    return;
+  }
+  if (llmSelectedIndex !== i) return;
+  const raw = r.raw_llm_verdict;
+  const final = r.final_verdict;
+  const citedFinal = citeList(r, final.evidence_signal_ids);
+  const citedRaw = citeList(r, raw.evidence_signal_ids);
+
+  let html = `
+    <div class="kv"><div class="k">package</div><div>${row.name}@${row.version}</div></div>
+    <h3 style="margin-top:16px">Final verdict</h3>
+    <div class="kv"><div class="k">label</div><div>${badge(final.label)}</div></div>
+    <div class="kv"><div class="k">risk_score</div><div>${final.risk_score}</div></div>
+    <div class="kv"><div class="k">confidence</div><div>${final.confidence}</div></div>
+    <div class="kv"><div class="k">Cited evidence</div><div>${citedFinal.length ? citedFinal.join(", ") : '<span style="color:#8f8b7f">None</span>'}</div></div>
+    <div class="rationale">${final.rationale}</div>
+
+    <h3 style="margin-top:16px">Model raw verdict (before rule adjustment)</h3>
+    <div class="kv"><div class="k">label</div><div>${badge(raw.label)}</div></div>
+    <div class="kv"><div class="k">risk_score</div><div>${raw.risk_score}</div></div>
+    <div class="kv"><div class="k">model</div><div>${raw.model_name}${raw.model_revision ? " @ " + raw.model_revision : ""}</div></div>
+    <div class="kv"><div class="k">Cited evidence</div><div>${citedRaw.length ? citedRaw.join(", ") : '<span style="color:#8f8b7f">None</span>'}</div></div>
+  `;
+
+  if ((r.adjudication_records || []).length) {
+    html += `<h3 style="margin-top:16px">Rule adjustments (between raw and final verdict)</h3>`;
+    html += r.adjudication_records
+      .map(
+        (rec) =>
+          `<div class="signal-row">Rule <strong>${rec.rule_id}</strong>: ${badge(rec.before_label)} → ${badge(rec.after_label)}<br/><span style="color:#8f8b7f">${rec.reason}</span></div>`
+      )
+      .join("");
+  }
+
+  document.getElementById("llm-detail").innerHTML = html;
+}
+
+// ---- refresh loop ----
+async function refresh() {
+  try {
+    // Summary rows only. /api/reports is paginated now and the aggregation pages
+    // need every report, not the first page of them.
+    reports = await fetchJson("/api/reports/summary");
+    document.getElementById("health").classList.remove("down");
+    document.getElementById("health-text").textContent = "System Health: Optimal";
+    renderDashboard();
+    renderInventory();
+    renderSast();
+    renderDast();
+    renderLlm();
+  } catch (err) {
+    document.getElementById("health").classList.add("down");
+    document.getElementById("health-text").textContent = "System Health: Degraded (" + err.message + ")";
+  }
+}
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

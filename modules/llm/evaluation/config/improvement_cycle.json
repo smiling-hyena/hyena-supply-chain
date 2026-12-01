@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "pilot_inputs": "data/llm/datasets/prepared/pilot-mixed-8-v2-inputs.jsonl",
+  "pilot_inputs_v3_evidence_id": "data/llm/datasets/prepared/pilot-mixed-8-v3-evidence-compact-inputs.jsonl",
+  "pilot_inputs_v4_semantic_tagged": "data/llm/datasets/prepared/pilot-mixed-8-v4-semantic-tagged-inputs.jsonl",
+  "pilot_inputs_v5_semantic_candidates": "data/llm/datasets/prepared/pilot-mixed-8-v5-semantic-candidates-inputs.jsonl",
+  "pilot_ground_truth": "data/llm/datasets/prepared/pilot-mixed-8-v2-ground-truth.jsonl",
+  "baseline_results": "data/llm/results/pilot-cybersec-assistant-3b-v1.jsonl",
+  "model": "cybersec-assistant-3b-q8_0",
+  "settings": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_output_tokens": 1600,
+    "timeout_seconds": 180,
+    "parallel_requests": 1
+  },
+  "quality_gates": {
+    "parse_success_rate": 1.0,
+    "maximum_errors": 0,
+    "path_match_rate": 1.0,
+    "identity_match_rate": 1.0,
+    "evidence_match_rate": 0.95,
+    "strict_malicious_recall": 0.75,
+    "benign_specificity": 0.80,
+    "maximum_benign_false_positive_rate": 0.20,
+    "maximum_suspicious_rate": 0.80,
+    "minimum_relaxed_malicious_recall": 0.80,
+    "minimum_strict_malicious_recall_exclusive": 0.0,
+    "evidence_id_match_rate": 1.0,
+    "forbidden_field_exposures": 0
+  },
+  "dataset_roles": [
+    "diagnostic",
+    "tuning_dev",
+    "fixed_pilot",
+    "holdout",
+    "final_validation"
+  ],
+  "ablation_candidates": [
+    "baseline",
+    "prompt-policy-only",
+    "verdict-consistency-only",
+    "context-input-only",
+    "sast-complete-chain-only",
+    "downward-adjudication-only",
+    "complete-chain-promotion-only",
+    "best-combination"
+  ],
+  "confirmation_runs_after_pass": 2,
+  "policy": {
+    "one_primary_change_per_iteration": true,
+    "ground_truth_visible_to_model": false,
+    "package_code_execution_allowed": false,
+    "accept_regressions_in_earlier_gates": false
+  }
+}

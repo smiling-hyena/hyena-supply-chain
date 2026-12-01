@@ -1,0 +1,14 @@
+logs/
+*.pcap
+*.img
+node_modules/
+sandbox/trace-collector/trace-collector
+analysis/extractor/extractor
+# Real malware samples must never enter Git history.
+samples/*
+!samples/.gitkeep
+# Generated per environment by sandbox/generate-ca.sh; a private key in the repository trips secret scanning.
+sandbox/netsim-ca.pem
+sandbox/netsim-ca-key.pem
+# run.sh's record of when it last built each docker image.
+.build-stamps/

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <!-- Theme before the stylesheet: saved choice, else the OS preference. Prevents a light flash. -->
+  <script>(()=>{let t=null;try{t=localStorage.getItem('hyena-theme');}catch{}if(t!=='light'&&t!=='dark'){try{t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}catch{t='light';}}document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',t==='dark'?'#17171c':'#ffffff');})();</script>
+  <meta name="description" content="smiling hyena finds and reports malicious packages on npm and PyPI">
+  <title>smiling hyena · Overview</title>
+  <link rel="icon" type="image/svg+xml" href="assets/brands/smile-hyena-mark.svg">
+  <link rel="stylesheet" href="assets/workspace.css">
+  <link rel="stylesheet" href="assets/pipeline-guide.css">
+  <link rel="stylesheet" href="assets/code-highlight.css">
+  <!-- Offline sample preview: fixed date and generated reports, no API. The served dashboard is index.html. -->
+  <script>window.HYENA_AS_OF='2026-09-11';</script>
+  <script defer src="assets/vendor/prism-core.min.js"></script>
+  <script defer src="assets/vendor/prism-clike.min.js"></script>
+  <script defer src="assets/vendor/prism-javascript.min.js"></script>
+  <script defer src="assets/vendor/prism-typescript.min.js"></script>
+  <script defer src="assets/vendor/prism-python.min.js"></script>
+  <script defer src="assets/vendor/prism-json.min.js"></script>
+  <script defer src="assets/code-highlight.js"></script>
+  <script defer src="assets/model.js"></script>
+  <script defer src="assets/presentation.js"></script>
+  <script defer src="assets/dast-presentation.js"></script>
+  <script defer src="assets/dast-results.js"></script>
+  <script defer src="assets/sample-data.js"></script>
+  <script defer src="assets/sast-catalog-data.js"></script>
+  <script defer src="assets/sast-catalog.js"></script>
+  <script defer src="assets/verdict-catalog-data.js"></script>
+  <script defer src="assets/verdict-catalog.js"></script>
+  <script defer src="assets/pipeline-diagrams.js"></script>
+  <script defer src="assets/pipeline-guide-content.js"></script>
+  <script defer src="assets/pipeline-guide.js"></script>
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div id="app"></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <dialog id="quick-preview" class="quick-preview" aria-labelledby="preview-title"></dialog>
+  <dialog id="signal-dialog" class="signal-dialog" aria-labelledby="signal-dialog-title"></dialog>
+  <dialog id="report-info-dialog" class="signal-dialog report-info-dialog" aria-labelledby="report-info-title"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Enable JavaScript to view this page. Package analysis is not run here.</noscript>
+</body>
+</html>

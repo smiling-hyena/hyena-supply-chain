@@ -1,0 +1,109 @@
+[project]
+name = "hyena"
+version = "0.1.0"
+description = "Supply-chain attack detection research pipeline"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "hyena-collector",
+  "hyena-contracts",
+  "hyena-dashboard-api",
+  "hyena-dast",
+  "hyena-llm",
+  "hyena-orchestrator",
+  "hyena-pipeline",
+  "hyena-preparer",
+  "hyena-reporter",
+  "hyena-sast",
+  "hyena-worker",
+]
+
+[dependency-groups]
+dev = [
+  "pip-audit>=2.9",
+  "pre-commit>=4.2",
+  "pyright>=1.1.400",
+  "pytest>=8.4",
+  "pytest-cov>=6.2",
+  "ruff>=0.12",
+]
+
+[tool.uv.workspace]
+members = ["packages/*", "modules/*", "apps/orchestrator", "apps/dashboard-api", "apps/worker"]
+
+[tool.uv.sources]
+hyena-collector = { workspace = true }
+hyena-contracts = { workspace = true }
+hyena-dashboard-api = { workspace = true }
+hyena-dast = { workspace = true }
+hyena-llm = { workspace = true }
+hyena-pipeline = { workspace = true }
+hyena-preparer = { workspace = true }
+hyena-reporter = { workspace = true }
+hyena-sast = { workspace = true }
+hyena-orchestrator = { workspace = true }
+hyena-worker = { workspace = true }
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["schemas", "modules/dast/runtime"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+# Code taken over from the team SAST repository is checked there with E4/E7/E9/F/I only. Keeping
+# it byte-for-byte close to that repository makes the next resync a plain replacement, so the
+# style rules it never followed are not enforced on it. The F and the other B rules
+# still apply.
+[tool.ruff.lint.per-file-ignores]
+"modules/sast/**" = ["E501", "SIM102", "SIM114", "B023", "B905", "RUF005", "RUF059"]
+"tests/sast/**" = ["E501", "RUF005"]
+"modules/llm/evaluation/scripts/report_sast_llm_integration.py" = ["E501"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+extraPaths = [
+  "packages/contracts/src",
+  "packages/pipeline/src",
+  "modules/collector/src",
+  "modules/dast/src",
+  "modules/llm/src",
+  "modules/preparer/src",
+  "modules/reporter/src",
+  "modules/sast/src",
+  "apps/orchestrator/src",
+  # dast_common is imported as a top-level package by the runtime (its entry point puts
+  # this directory on sys.path) and by the tests that exercise it.
+  "modules/dast/runtime",
+]
+include = ["packages", "modules", "apps", "tests", "scripts"]
+exclude = [
+  "packages/pipeline/migrations",
+  "modules/dast/runtime",
+  "modules/llm/cybersec_eval",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+  "postgres: requires TEST_DATABASE_URL pointing to PostgreSQL",
+]
+
+[tool.coverage.run]
+branch = true
+source = [
+  "hyena_collector",
+  "hyena_contracts",
+  "hyena_dast",
+  "hyena_llm",
+  "hyena_pipeline",
+  "hyena_preparer",
+  "hyena_reporter",
+  "hyena_sast",
+]

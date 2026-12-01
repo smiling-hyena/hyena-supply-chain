@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Windows-runtime CLI, alongside `dast`.
+
+    dast-win route    <artifact>     which runtime does this belong in (no VM needed)
+    dast-win analyze  <artifact>     run it in the Windows guest under KVM
+    dast-win regrade  <run dir>      re-grade a stored run, no VM
+    dast-win report   <analysis id>  print a saved report
+    dast-win doctor                  is this host able to run any of it
+    dast-win prepare-vhd <file>      convert an uploaded VHD and define its template
+    dast-win finalize-image          freeze and attest a provisioned base image
+
+Same host as `dast`: the Windows guest is nested inside this Linux machine via KVM, so
+the sinkhole and the network rules are the ones already here. Only the sandbox differs.
+
+`route` is separate on purpose -- it is the cheap question, needs no VM, and is the one
+the pipeline asks first. A package that belongs on Linux should never reach the point of
+booting a Windows guest.
+
+The Hyena adapter performs this routing automatically. This command remains available
+for host readiness checks, manual runs and stored-run regrading.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent          # .../Dast/PyPI
+sys.path.insert(0, str(ROOT.parent))            # repository root
+
+from dast_common.platform_target import classify
+from PyPI.backend.app.static_scan import extract_source_tree
+from PyPI.backend.app.storage import load_report, save_report
+
+DATA_ROOT = Path(os.environ.get("PYPI_WIN_DATA", ROOT / "data" / "windows"))
+GUEST_AGENT = ROOT / "windows" / "guest_agent.py"
+
+
+def cmd_route(args) -> int:
+    artifact = Path(args.artifact)
+    source_root = None
+    if artifact.exists() and artifact.suffix in (".whl", ".zip", ".gz", ".tar"):
+        try:
+            with tempfile.TemporaryDirectory(prefix="dast-win-route-") as temp_dir:
+                source_root = extract_source_tree(artifact, Path(temp_dir) / "source")
+                verdict = classify(artifact.name, source_root)
+        except Exception as exc:  # noqa: BLE001 - malformed input must become a verdict
+            print(f"[warn] could not extract: {exc}", file=sys.stderr)
+            verdict = classify(artifact.name, None)
+    else:
+        verdict = classify(artifact.name, source_root)
+    print(json.dumps(verdict.as_payload(), indent=2, ensure_ascii=False))
+    # The exit code carries the decision so a shell pipeline can branch without parsing
+    # JSON: 0 = stays on the Linux runtime, 10 = hand off to this one.
+    return 10 if verdict.windows_only else 0
+
+
+def cmd_analyze(args) -> int:
+    from PyPI.windows import analyze as analyzer
+    from PyPI.windows import collect
+
+    artifact = Path(args.artifact).resolve()
+    if not artifact.exists():
+        print(f"no such artifact: {artifact}", file=sys.stderr)
+        return 2
+    controls = json.loads(Path(args.attestation).read_text(encoding="utf-8")) if args.attestation else {}
+    analysis_id = str(args.analysis_id or uuid.uuid4())
+    base_image = Path(args.base_image).resolve()
+    run_dir = DATA_ROOT / "raw" / analysis_id
+    overlay = Path(args.overlay).resolve() if args.overlay else (
+        base_image.parent / "dast-win-overlays" / f"{analysis_id}.qcow2"
+    )
+
+    report = analyzer.analyze(
+        artifact, package=args.package, version=args.version,
+        analysis_id=analysis_id,
+        collect=lambda path: collect.from_vm(
+            path,
+            domain=args.domain,
+            base_image=base_image,
+            overlay=overlay,
+            controls=controls,
+            analysis_id=analysis_id,
+            run_dir=run_dir,
+            agent_source=GUEST_AGENT,
+            sysmon_out=run_dir / "sysmon-export.json",
+            connect=args.connect,
+            analysis_task=args.analysis_task,
+        ),
+    )
+    _show(report, save_report(DATA_ROOT, report))
+    return 0 if report.analysis.get("status") == "completed" else 1
+
+
+def cmd_regrade(args) -> int:
+    from PyPI.windows import analyze as analyzer
+    from PyPI.windows import collect
+
+    run_dir = Path(args.run_dir).resolve()
+    report = analyzer.analyze(
+        Path(args.artifact) if args.artifact else run_dir / "artifact",
+        package=args.package,
+        collect=lambda _p: collect.from_stored(run_dir),
+    )
+    _show(report, save_report(DATA_ROOT, report))
+    return 0
+
+
+def cmd_report(args) -> int:
+    report = load_report(DATA_ROOT, args.analysis_id)
+    if report is None:
+        print(f"no report: {args.analysis_id}", file=sys.stderr)
+        return 1
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_doctor(args) -> int:
+    kvm = Path("/dev/kvm")
+    base_image = Path(args.base_image).resolve()
+    virsh_available = bool(shutil.which("virsh"))
+    domain_defined = virsh_available and _command_ok(
+        ["virsh", "-c", args.connect, "dominfo", args.domain]
+    )
+    template_stopped = domain_defined and _command_stdout(
+        ["virsh", "-c", args.connect, "domstate", args.domain]
+    ).strip().lower() in {"shut off", "shutdown"}
+    attestation_ok = False
+    if args.attestation:
+        try:
+            attestation = json.loads(Path(args.attestation).read_text(encoding="utf-8"))
+            attestation_ok = attestation.get("no_credentials_in_guest") is True
+        except (OSError, json.JSONDecodeError):
+            pass
+    checks = [
+        ("virsh", virsh_available),
+        ("qemu-img", bool(shutil.which("qemu-img"))),
+        ("docker", bool(shutil.which("docker"))),
+        ("openssl", bool(shutil.which("openssl"))),
+        ("iptables", bool(shutil.which("iptables"))),
+        ("/dev/kvm", kvm.exists()),
+        ("hardware virtualization", _vmx_present()),
+        ("guest agent script", GUEST_AGENT.exists()),
+        ("Windows base image", base_image.is_file()),
+        ("libvirt template domain", domain_defined),
+        ("template domain is stopped", template_stopped),
+        ("no-credentials attestation", attestation_ok),
+    ]
+    for name, ok in checks:
+        print(f"[{'OK' if ok else 'WARN'}] {name}")
+    if not kvm.exists():
+        # The single most common cause on a cloud VM, and the fix is not obvious.
+        print("\n/dev/kvm missing: on GCP the instance needs nested virtualization --")
+        print("  create the host with: gcloud compute instances create <name> \\")
+        print("    --enable-nested-virtualization ...")
+        print("  Existing instances use export + update-from-file; check current GCP docs.")
+        print("  Choose a machine series that currently supports nested virtualization.")
+        print("On VMware, tick 'Virtualize Intel VT-x/EPT' on the Linux VM.")
+    print("\nThe limited-user Scheduled Task is checked after the guest boots.")
+    print("`route` and `regrade` work anywhere; `analyze` needs every check above.")
+    return 0 if all(ok for _, ok in checks) else 1
+
+
+def cmd_prepare_vhd(args) -> int:
+    from PyPI.windows.image_setup import ImageSetupError, prepare_uploaded_vhd
+
+    try:
+        prepared = prepare_uploaded_vhd(
+            Path(args.vhd),
+            base_image=Path(args.base_image),
+            domain=args.domain,
+            connect=args.connect,
+            vcpus=args.vcpus,
+            memory_mib=args.memory_mib,
+            provisioning_network=(None if args.network == "none" else args.network),
+            start=args.start,
+        )
+    except ImageSetupError as exc:
+        print(f"prepare-vhd failed: {exc}", file=sys.stderr)
+        return 2
+    print(f"base image   : {prepared.base_image}")
+    print(f"source format: {prepared.source_format}")
+    print(f"virtual size : {prepared.virtual_size}")
+    print(f"domain       : {prepared.domain}")
+    print(f"started      : {prepared.started}")
+    if not prepared.started:
+        print(f"next          : virsh -c {args.connect} start {prepared.domain}")
+    print("Provision Python, QEMU Guest Agent, Sysmon and \\Dast\\Analyze inside Windows.")
+    print("Do not enable PYPI_WINDOWS_RUNTIME_ENABLED yet.")
+    return 0
+
+
+def cmd_finalize_image(args) -> int:
+    from PyPI.windows.image_setup import ImageSetupError, finalize_base_image
+
+    try:
+        finalize_base_image(
+            base_image=Path(args.base_image),
+            domain=args.domain,
+            connect=args.connect,
+            attestation_path=Path(args.attestation),
+            confirm_no_credentials=args.confirm_no_credentials,
+        )
+    except ImageSetupError as exc:
+        print(f"finalize-image failed: {exc}", file=sys.stderr)
+        return 2
+    print(f"finalized     : {Path(args.base_image).resolve()}")
+    print(f"attestation   : {Path(args.attestation).resolve()}")
+    print("Run `python3 PyPI/dast-win doctor`, then a synthetic smoke analysis.")
+    print("Enable PYPI_WINDOWS_RUNTIME_ENABLED only after both pass.")
+    return 0
+
+
+def _command_ok(argv: list[str]) -> bool:
+    try:
+        return subprocess.run(
+            argv, capture_output=True, text=True, timeout=30, check=False
+        ).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def _command_stdout(argv: list[str]) -> str:
+    try:
+        result = subprocess.run(
+            argv, capture_output=True, text=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return result.stdout if result.returncode == 0 else ""
+
+
+def _vmx_present() -> bool:
+    try:
+        text = Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return "vmx" in text or "svm" in text
+
+
+def _show(report, path: Path) -> None:
+    print(f"analysis_id : {report.analysis_id}")
+    print(f"report      : {path}")
+    print(f"stages      : {', '.join(f'{s.name}={s.status}' for s in report.stages) or 'none'}")
+    print(f"counts      : {json.dumps(report.summary)}")
+    gaps = report.analysis.get("observation_gaps") or []
+    if gaps:
+        # Printed loudly: an unobserved channel must not read as a clean result.
+        print(f"GAPS        : {len(gaps)}")
+        for gap in gaps:
+            print(f"  - {gap}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="dast-win", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("route"); p.add_argument("artifact"); p.set_defaults(func=cmd_route)
+
+    p = sub.add_parser("analyze")
+    p.add_argument("artifact")
+    p.add_argument("--domain", default=os.environ.get("PYPI_WIN_DOMAIN", "dast-win"))
+    p.add_argument("--base-image", default=os.environ.get("PYPI_WIN_BASE", "/var/lib/libvirt/images/dast-win-base.qcow2"))
+    p.add_argument("--overlay")
+    p.add_argument("--connect", default=os.environ.get("LIBVIRT_DEFAULT_URI", "qemu:///system"))
+    p.add_argument(
+        "--analysis-task",
+        default=os.environ.get("PYPI_WIN_TASK", r"\Dast\Analyze"),
+        help="pre-provisioned limited-user Scheduled Task inside the template",
+    )
+    p.add_argument("--attestation", help="JSON file of readiness controls")
+    p.add_argument("--package")
+    p.add_argument("--version")
+    p.add_argument(
+        "--analysis-id",
+        type=uuid.UUID,
+        help="caller-supplied run UUID, used by remote executors for deterministic cleanup",
+    )
+    p.set_defaults(func=cmd_analyze)
+
+    p = sub.add_parser("regrade")
+    p.add_argument("run_dir")
+    p.add_argument("--artifact")
+    p.add_argument("--package")
+    p.set_defaults(func=cmd_regrade)
+
+    p = sub.add_parser("report"); p.add_argument("analysis_id"); p.set_defaults(func=cmd_report)
+    p = sub.add_parser("doctor")
+    p.add_argument("--domain", default=os.environ.get("PYPI_WIN_DOMAIN", "dast-win"))
+    p.add_argument(
+        "--base-image",
+        default=os.environ.get(
+            "PYPI_WIN_BASE", "/var/lib/libvirt/images/dast-win-base.qcow2"
+        ),
+    )
+    p.add_argument("--connect", default=os.environ.get("LIBVIRT_DEFAULT_URI", "qemu:///system"))
+    p.add_argument("--attestation", default=os.environ.get("PYPI_WIN_ATTESTATION"))
+    p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser(
+        "prepare-vhd",
+        help="convert an uploaded Microsoft VHD and define the provisioning VM",
+    )
+    p.add_argument("vhd")
+    p.add_argument(
+        "--base-image",
+        default=os.environ.get(
+            "PYPI_WIN_BASE", "/var/lib/libvirt/images/dast-win-base.qcow2"
+        ),
+    )
+    p.add_argument("--domain", default=os.environ.get("PYPI_WIN_DOMAIN", "dast-win"))
+    p.add_argument("--connect", default=os.environ.get("LIBVIRT_DEFAULT_URI", "qemu:///system"))
+    p.add_argument("--vcpus", type=int, default=2)
+    p.add_argument("--memory-mib", type=int, default=4096)
+    p.add_argument(
+        "--network",
+        default="none",
+        help="temporary libvirt provisioning network; default none",
+    )
+    p.add_argument("--start", action="store_true", help="start the provisioning VM")
+    p.set_defaults(func=cmd_prepare_vhd)
+
+    p = sub.add_parser(
+        "finalize-image",
+        help="freeze a provisioned, shut-off image and write its attestation",
+    )
+    p.add_argument(
+        "--base-image",
+        default=os.environ.get(
+            "PYPI_WIN_BASE", "/var/lib/libvirt/images/dast-win-base.qcow2"
+        ),
+    )
+    p.add_argument("--domain", default=os.environ.get("PYPI_WIN_DOMAIN", "dast-win"))
+    p.add_argument("--connect", default=os.environ.get("LIBVIRT_DEFAULT_URI", "qemu:///system"))
+    p.add_argument(
+        "--attestation",
+        default=os.environ.get(
+            "PYPI_WIN_ATTESTATION", "/etc/dast/windows-attestation.json"
+        ),
+    )
+    p.add_argument(
+        "--confirm-no-credentials",
+        action="store_true",
+        help="assert that no real cloud or user credentials were placed in the guest",
+    )
+    p.set_defaults(func=cmd_finalize_image)
+
+    args = parser.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

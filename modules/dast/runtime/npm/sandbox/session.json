@@ -1,0 +1,32 @@
+{
+  "trace_session": {
+    "name": "Default",
+    "points": [
+      {"name": "container/start"},
+      {"name": "sentry/task_exit"},
+      {"name": "sentry/clone", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/execve/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/execve/exit", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/openat/enter", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/connect/enter", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/socket/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/bind/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/listen/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/setuid/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/setgid/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/setresuid/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/setresgid/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/clone/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/fork/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/ptrace/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]},
+      {"name": "syscall/chroot/enter", "context_fields": ["time", "thread_id", "group_id", "container_id", "cwd", "process_name", "parent_thread_group_id"]}
+    ],
+    "sinks": [
+      {
+        "name": "remote",
+        "config": {"endpoint": "/tmp/gvisor_events.sock", "retries": 3},
+        "ignore_setup_error": true
+      }
+    ]
+  }
+}

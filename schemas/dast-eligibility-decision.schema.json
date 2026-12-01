@@ -1,0 +1,68 @@
+{
+  "$defs": {
+    "DastEligibilityStatus": {
+      "enum": [
+        "selected",
+        "skipped"
+      ],
+      "title": "DastEligibilityStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifact_id": {
+      "format": "uuid",
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "evidence_signal_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Evidence Signal Ids",
+      "type": "array"
+    },
+    "manual_approval_required": {
+      "default": true,
+      "title": "Manual Approval Required",
+      "type": "boolean"
+    },
+    "max_runs": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Max Runs",
+      "type": "integer"
+    },
+    "policy_version": {
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "reason_codes": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Reason Codes",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/DastEligibilityStatus"
+    }
+  },
+  "required": [
+    "artifact_id",
+    "status",
+    "policy_version"
+  ],
+  "title": "DastEligibilityDecision",
+  "type": "object"
+}

@@ -1,0 +1,22 @@
+# Secrets and local settings
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.pyright/
+.coverage
+htmlcov/
+
+# Collected samples, models, logs and results never go into Git
+data/
+artifacts/
+results/

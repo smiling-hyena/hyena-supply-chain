@@ -1,0 +1,55 @@
+name: hyena
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hyena}
+      POSTGRES_USER: ${POSTGRES_USER:-hyena}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hyena-dev-only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hyena} -d ${POSTGRES_DB:-hyena}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro,Z
+
+  migrate:
+    profiles: ["tools"]
+    build:
+      context: ..
+      # The role image. The last stage (pod) is the hosted-Pod entry point.
+      target: app
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hyena}:${POSTGRES_PASSWORD:-hyena-dev-only}@postgres:5432/${POSTGRES_DB:-hyena}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - artifact-data:/data
+
+  toolbox:
+    profiles: ["tools"]
+    build:
+      context: ..
+      # The role image. The last stage (pod) is the hosted-Pod entry point.
+      target: app
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hyena}:${POSTGRES_PASSWORD:-hyena-dev-only}@postgres:5432/${POSTGRES_DB:-hyena}
+      HYENA_DATA_DIR: /data
+    command: ["hyena-collector", "status"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - artifact-data:/data
+
+volumes:
+  postgres-data:
+  artifact-data:

@@ -1,0 +1,75 @@
+/* The write side (admin.js): review panel, reviewer name, draft dialog. Uses the tokens
+   workspace.css defines for both themes; only the two soft tints are local. */
+:root{--admin-danger-soft:#fbeaeb;--admin-action-soft:#e8f0fd;--admin-caution-soft:#fdf3e1}
+:root[data-theme="dark"]{--admin-danger-soft:#3c2020;--admin-action-soft:#202c4d;--admin-caution-soft:#3d2d1a}
+
+.admin-name{margin-left:6px}
+.button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.button.danger:hover{filter:brightness(.95)}
+/* The dark theme's --danger is a light pink for text; a filled button needs a deeper red under white. */
+:root[data-theme="dark"] .button.danger{background:#c9434b;border-color:#c9434b}
+.button[disabled]{opacity:.5;cursor:not-allowed}
+
+.admin-review{margin-top:18px;border:1px solid var(--action);border-radius:12px;padding:16px 18px;display:grid;gap:10px;background:var(--surface)}
+.admin-review-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-review h3{margin:0;font-size:1rem}
+.admin-pill{display:inline-flex;align-items:center;border-radius:6px;padding:2px 8px;font-size:.8125rem;background:var(--selected);color:var(--body);white-space:nowrap}
+.admin-pill.danger{background:var(--admin-danger-soft);color:var(--danger)}
+.admin-pill.muted{color:var(--muted)}
+.admin-meta{margin:0;font-size:.8125rem;color:var(--muted)}
+.admin-note{margin:0;font-size:.875rem;color:var(--body);white-space:pre-wrap}
+.admin-drafts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.admin-drafts li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.admin-blocked{margin:0;font-size:.875rem;background:var(--selected);border-radius:8px;padding:9px 12px}
+.admin-submitted{margin:0;font-size:.875rem;background:var(--admin-danger-soft);border-radius:8px;padding:9px 12px}
+
+dialog.admin-wide{width:min(860px,calc(100vw - 32px))}
+dialog.admin-narrow{width:min(420px,calc(100vw - 32px))}
+.admin-login{margin-left:6px}
+.public-summary{margin:0;color:var(--ink);font-size:1.0625rem;line-height:1.65;max-width:70ch}
+.public-observations{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-family:var(--mono);font-size:.8125rem;color:var(--body)}
+.public-note{margin:14px 0 0;font-size:.8125rem;color:var(--muted)}
+.public-submissions{display:flex;gap:6px;flex-wrap:wrap}
+.public-submissions .review{white-space:nowrap}
+/* The report table sizes seven columns; the public list has four. */
+.report-table.public-table th,.report-table.public-table td{width:auto!important;text-align:left!important}
+.report-table.public-table th:nth-child(1){width:30%!important}.report-table.public-table th:nth-child(2){width:9rem!important}.report-table.public-table th:nth-child(3){width:14rem!important}
+.admin-dialog{display:grid;gap:14px}
+.admin-dialog p{margin:0}
+.admin-field{display:grid;gap:6px;font-size:.875rem;color:var(--body);font-weight:500;border:0;padding:0;margin:0;min-width:0}
+.admin-field input,.admin-field select,.admin-field textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
+.admin-outcomes{display:flex;gap:16px;flex-wrap:wrap}
+.admin-outcomes legend{margin-bottom:6px}
+.admin-outcomes label{display:flex;gap:6px;align-items:center;font-weight:400;color:var(--ink)}
+.admin-outcomes[disabled]{opacity:.5}
+.admin-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.admin-target{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.admin-target:has(input:checked){border-color:var(--action);background:var(--admin-action-soft)}
+.admin-target input{grid-row:span 2;margin-top:4px}
+.admin-target small{color:var(--muted)}
+.admin-body{font-family:var(--mono);font-size:.8125rem;line-height:1.55;white-space:pre;overflow:auto;resize:vertical;min-height:320px;background:var(--code-bg);color:var(--code-ink)}
+.admin-editor-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.admin-editor-tabs button{border:0;background:none;padding:6px 12px;font:inherit;font-size:.875rem;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+.admin-editor-tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--ink);font-weight:600}
+.admin-draft-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.admin-marks{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:420px;font-family:var(--mono);font-size:.78rem;line-height:1.55}
+.admin-marks .mark{display:grid;grid-template-columns:64px 1fr;min-width:560px}
+.admin-marks i{font-style:normal;font-size:.7rem;color:var(--muted);text-align:right;padding:1px 8px;border-right:1px solid var(--line);background:var(--soft);white-space:nowrap}
+.admin-marks span{padding:1px 10px;white-space:pre-wrap}
+.admin-marks .locked span{color:var(--muted);background:var(--soft)}
+.admin-marks .summary span{background:var(--admin-caution-soft)}
+.admin-marks .changed span,.admin-marks .added span{background:var(--admin-action-soft)}
+.admin-marks .changed i,.admin-marks .added i{color:var(--action);font-weight:600;box-shadow:inset 3px 0 0 var(--action)}
+.admin-marks .removed span{color:var(--muted);text-decoration:line-through;background:var(--admin-danger-soft)}
+.admin-marks .removed i{color:var(--danger);box-shadow:inset 3px 0 0 var(--danger)}
+.admin-error{background:var(--admin-danger-soft);color:var(--danger);border-radius:8px;padding:9px 12px;font-size:.875rem}
+.admin-error ul{margin:6px 0 0;padding-left:1.2em}
+.admin-error code{font-family:var(--mono);font-size:.8rem}
+.admin-submit{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.admin-subhead{margin:6px 0 0;font-size:.9375rem}
+.admin-history{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.8125rem}
+.admin-history li{display:grid;grid-template-columns:96px 1fr auto;gap:8px}
+.admin-history time,.admin-history small{color:var(--muted);font-variant-numeric:tabular-nums}
+.admin-dialog code{font-family:var(--mono);font-size:.78rem;background:var(--code-bg);border-radius:4px;padding:0 4px}
+@media (max-width:640px){.admin-history li{grid-template-columns:1fr}.admin-name{margin-left:0}}

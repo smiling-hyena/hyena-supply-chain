@@ -1,0 +1,14 @@
+{
+  "approved_at": "YYYY-MM-DDTHH:MM:SSZ",
+  "approved_by": "security-owner",
+  "destination_encrypted": true,
+  "destination_filesystem": "ext4",
+  "destination_private_disk": true,
+  "environment": "offline-dedicated-linux",
+  "host_shares_absent": true,
+  "network_disconnected": true,
+  "retention_decision": "retain-source-until-verified",
+  "source_mount_read_only": true,
+  "template": true,
+  "windows_host_offline": true
+}

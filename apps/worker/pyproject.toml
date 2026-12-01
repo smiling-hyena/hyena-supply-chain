@@ -1,0 +1,29 @@
+[project]
+name = "hyena-worker"
+version = "0.1.0"
+description = "Queue-driven daemons that run the Hyena pipeline continuously"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+  "hyena-collector",
+  "hyena-contracts",
+  "hyena-orchestrator",
+  "hyena-pipeline",
+]
+
+[project.scripts]
+hyena-worker = "hyena_worker.cli:main"
+hyena-pod = "hyena_worker.pod:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hyena_worker"]
+
+[tool.uv.sources]
+hyena-collector = { workspace = true }
+hyena-contracts = { workspace = true }
+hyena-orchestrator = { workspace = true }
+hyena-pipeline = { workspace = true }

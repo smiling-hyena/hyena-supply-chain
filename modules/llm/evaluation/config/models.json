@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "models": [
+    {
+      "id": "cybersec-assistant-3b-q8_0",
+      "repository": "s0ck3t/CyberSec-Assistant-3B-GGUF",
+      "revision": "01cb0d1a9bd82ebb7404e676a0ab75e1a70f6671",
+      "filename": "cybersec-assistant-3b-Q8_0.gguf",
+      "quantization": "Q8_0",
+      "chat_template": "chatml",
+      "license": "apache-2.0",
+      "size_bytes": 3285476320,
+      "local_path": "data/llm/models/cybersec-assistant-3b-Q8_0.gguf",
+      "download_url": "https://huggingface.co/s0ck3t/CyberSec-Assistant-3B-GGUF/resolve/01cb0d1a9bd82ebb7404e676a0ab75e1a70f6671/cybersec-assistant-3b-Q8_0.gguf",
+      "sha256": "cb8904ff0fc40d0e133c33b63a0630cdf52f80e2f6f7af145bbfcb77ab7fd236",
+      "prompt_file": "modules/llm/evaluation/prompts/static_analysis_v1.txt"
+    }
+  ],
+  "runtime": {
+    "engine": "llama.cpp",
+    "release": "b10488",
+    "commit": "9d77fa172",
+    "backend": "CUDA 13.3",
+    "chat_template": "chatml",
+    "server_path": "data/llm/runtime/llama.cpp/llama-server.exe"
+  }
+}

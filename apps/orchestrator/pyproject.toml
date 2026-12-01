@@ -1,0 +1,34 @@
+[project]
+name = "hyena-orchestrator"
+version = "0.1.0"
+description = "Composition root for the Hyena analysis modules"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+  "hyena-contracts",
+  "hyena-dast",
+  "hyena-llm",
+  "hyena-pipeline",
+  "hyena-preparer",
+  "hyena-reporter",
+  "hyena-sast",
+]
+
+[project.scripts]
+hyena-analyze = "hyena_orchestrator.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hyena_orchestrator"]
+
+[tool.uv.sources]
+hyena-contracts = { workspace = true }
+hyena-dast = { workspace = true }
+hyena-llm = { workspace = true }
+hyena-pipeline = { workspace = true }
+hyena-preparer = { workspace = true }
+hyena-reporter = { workspace = true }
+hyena-sast = { workspace = true }

@@ -1,0 +1,29 @@
+name: Go
+
+# A separate workflow so its path filter skips it entirely: Actions minutes are billed,
+# and only changes to the npm sandbox's Go code need these tests.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "modules/dast/runtime/npm/**/*.go"
+      - "modules/dast/runtime/npm/**/go.mod"
+      - "modules/dast/runtime/npm/**/go.sum"
+  pull_request:
+    paths:
+      - "modules/dast/runtime/npm/**/*.go"
+      - "modules/dast/runtime/npm/**/go.mod"
+      - "modules/dast/runtime/npm/**/go.sum"
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - run: make go-test

@@ -1,0 +1,8 @@
+# Analysis results and uploaded samples can contain real malware and raw execution logs, so they are not committed to git.
+/data/
+/samples/
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

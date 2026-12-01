@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "DastDetailsSection": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "totals": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Totals",
+          "type": "object"
+        },
+        "truncated_paths": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Truncated Paths",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "totals",
+        "truncated_paths"
+      ],
+      "title": "DastDetailsSection",
+      "type": "object"
+    },
+    "Ecosystem": {
+      "enum": [
+        "npm",
+        "pypi"
+      ],
+      "title": "Ecosystem",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifact_id": {
+      "format": "uuid",
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "bundle_run_id": {
+      "format": "uuid",
+      "title": "Bundle Run Id",
+      "type": "string"
+    },
+    "ecosystem": {
+      "$ref": "#/$defs/Ecosystem"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sections": {
+      "additionalProperties": {
+        "$ref": "#/$defs/DastDetailsSection"
+      },
+      "propertyNames": {
+        "enum": [
+          "process",
+          "filesystem",
+          "network",
+          "env",
+          "code",
+          "coverage",
+          "timing",
+          "evasion",
+          "reputation",
+          "correlations"
+        ]
+      },
+      "title": "Sections",
+      "type": "object"
+    },
+    "source_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Source Run Id"
+    }
+  },
+  "required": [
+    "artifact_id",
+    "ecosystem",
+    "source_run_id",
+    "bundle_run_id",
+    "sections"
+  ],
+  "title": "DastDetailsSnapshot",
+  "type": "object"
+}

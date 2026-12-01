@@ -1,0 +1,30 @@
+{
+  "template": true,
+  "schema_version": 1,
+  "environment": "dedicated-linux-analysis-vm",
+  "generated_at": "2026-01-01T00:00:00Z",
+  "synthetic_only": true,
+  "actual_data_allowed": false,
+  "linux_vm": true,
+  "wsl_absent": true,
+  "container_runtime_absent": true,
+  "host_mounts_absent": true,
+  "docker_socket_absent": true,
+  "docker_services_disabled": true,
+  "firewall_inbound_deny": true,
+  "firewall_outbound_deny": true,
+  "encrypted_volume": {
+    "luks2": true,
+    "mapper_active": true,
+    "mounted": true,
+    "mount_point": "/var/lib/hyena/quarantine",
+    "mount_options": ["nodev", "noexec", "nosuid"],
+    "key_residency": "external-ephemeral",
+    "persistent_key_absent": true
+  },
+  "quarantine": {
+    "owner": "root",
+    "group": "root",
+    "mode": "0700"
+  }
+}

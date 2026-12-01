@@ -1,0 +1,16 @@
+# Development only. Run this on a dedicated, disposable VM, never on a workstation
+# that holds credentials: it executes untrusted packages. The port is bound to
+# localhost; do not expose it to other hosts.
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: PyPI/Dockerfile
+    command: uvicorn dashboard.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ../../../../data/dast/pypi:/app/data
+    environment:
+      DATA_DIR: /app/data/analyses
+      NETWORK_MODE: restricted
